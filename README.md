@@ -72,6 +72,7 @@ Both apps are served from the same GitHub Pages site:
 - [x] Retail + case labels (shared case template, auto at case pack, manual partial)
 - [x] Internal labels for non-customer SKUs (shared internal template, product flag)
 - [x] Station customer selection with auto lot code and customer-specific logos
+- [x] Prepare-print card with sample label confirmation before production
 - [x] Staff Production & Trace tab (units, cases, weight, dates, lot codes, CSV)
 - [x] Hardware-free station selftest (mock Supabase + mock printer) passing
 - [x] Seed data for starting SKUs, logo and label template prepared

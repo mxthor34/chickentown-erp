@@ -12,6 +12,7 @@ Operator UI (same machine): http://127.0.0.1:8765
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -38,6 +39,10 @@ PRODUCT_QUERY = (
 )
 ASSET_QUERY = "select=id,name,kind,zpl_snippet"
 CUSTOMER_QUERY = "select=id,name,code,logo_asset_id&active=eq.true"
+PRINT_SETUP_QUERY = (
+    "select=station_code,product_id,lot_code,customer_id,status,sample_status"
+    "&status=eq.finalized"
+)
 CASE_TEMPLATE_QUERY = (
     "select=id,name,zpl,version,is_approved,kind"
     "&kind=eq.case&is_approved=eq.true&order=version.desc&limit=1"
@@ -301,6 +306,96 @@ class StationApp:
         return {"ok": True, "customer": name, "code": details.get("code", ""),
                 "lot_code": lot_code, "registered": registered}
 
+    @staticmethod
+    def parse_lot(lot_code):
+        """YYDDD-<code> -> (date text, producer code)."""
+        match = re.match(r"^(\d{2})(\d{3})(?:-(\w+))?$", str(lot_code or "").strip())
+        if not match:
+            return None, ""
+        year = 2000 + int(match.group(1))
+        try:
+            day = datetime.strptime("%d-%s" % (year, match.group(2)), "%Y-%j")
+        except ValueError:
+            return None, ""
+        return day.strftime("%Y-%m-%d"), (match.group(3) or "")
+
+    def customer_by_code(self, code):
+        for name, details in self.customers.items():
+            if details.get("code", "") == code:
+                return name, details
+        return "", {}
+
+    def _print_setup_sample(self, row):
+        product = next((p for p in self.products.values()
+                        if p["id"] == row.get("product_id")), None)
+        if not product:
+            return {"ok": False, "error": "Selected product is not in station master data"}
+        production_date, code = self.parse_lot(row.get("lot_code"))
+        if not production_date:
+            return {"ok": False, "error": "Invalid lot code (expected YYDDD-<code>)"}
+        customer_name, customer = self.customer_by_code(code)
+        if not customer_name:
+            return {"ok": False, "error": "No customer for producer code " + code}
+        if not product["template_zpl"]:
+            return {"ok": False, "error": "Selected product has no label template"}
+
+        lot_code = str(row.get("lot_code")).strip()
+        self.current_customer = customer_name
+        self.production_date = production_date
+        self.current_lot_code = lot_code
+        self.queue.set_cache("production_session", {
+            "customer": customer_name, "production_date": production_date,
+            "lot_code": lot_code,
+        })
+        with self.lock:
+            self.state["current_customer"] = customer_name
+            self.state["production_date"] = production_date
+            self.state["lot_code"] = lot_code
+
+        logo = self.assets_by_id.get(customer.get("logo_asset_id"), "")
+        fields = {
+            "LOGO": logo or self.assets.get("DEFAULT", ""),
+            "PRODUCT_NAME": product["name"],
+            "CUSTOMER_NAME": customer_name,
+            "NET_WEIGHT_DISPLAY": self.display_weight(product["target_net_g"]),
+            "LOT_CODE": lot_code,
+            "RUN_CODE": "SAMPLE",
+            "PRODUCTION_DATE": production_date,
+            "PRINTED_BARCODE": self.build_barcode(lot_code, "SAMPLE"),
+            "ESTABLISHMENT_NO": self.cfg["establishment_no"],
+        }
+        try:
+            zpl = render_zpl(product["template_zpl"], fields)
+            printer.print_zpl(
+                self.cfg["printer"]["host"], self.cfg["printer"]["port"], zpl
+            )
+        except (KeyError, ValueError, OSError) as exc:
+            return {"ok": False, "error": "Sample label failed: " + str(exc)}
+        return {"ok": True, "lot_code": lot_code, "customer": customer_name}
+
+    def process_print_setup(self):
+        """Print any finalized selection whose sample has not been printed."""
+        if not self.token:
+            return
+        try:
+            rows = self.client.get("print_setup", PRINT_SETUP_QUERY, self.token) or []
+        except (ApiError, OSError):
+            return
+        for row in rows:
+            if row.get("station_code") != self.cfg["station_code"]:
+                continue
+            if row.get("sample_status") != "pending":
+                continue
+            result = self._print_setup_sample(row)
+            try:
+                self.client.rpc("mark_print_setup_sample", {
+                    "p_station_code": self.cfg["station_code"],
+                    "p_sample_status": "printed" if result.get("ok") else "failed",
+                    "p_sample_error": str(result.get("error", ""))[:400],
+                }, self.token)
+            except (ApiError, OSError):
+                pass
+
     def do_print(self, sku, run_code="", lot_code="", operator_initials=""):
         product = self.products.get(sku)
         if not product:
@@ -540,6 +635,7 @@ class StationApp:
                 # station within ~10 seconds, then flush any queued events.
                 if self.token:
                     self.refresh_master()
+                    self.process_print_setup()
                 self.flush_queue()
             except Exception as exc:
                 self.state["last_error"] = "Sync error: " + str(exc)

@@ -391,6 +391,12 @@ Local agent API (same machine as the scale/printer):
   switches the label logo to that customer's asset. Printing is blocked until a
   customer is selected; switching customer starts a new lot for the same date.
 
+The station also polls `print_setup` every ~10 seconds: when the Labels tab has
+finalized a selection with `sample_status = pending`, it prints one sample label
+using that product's template and the lot's customer/logo, adopts the selection
+as its active run, and marks the sample `printed` or `failed` via
+`mark_print_setup_sample()`.
+
 Offline events and case labels are queued in SQLite by the agent and retried
 every 10 seconds; printing never blocks on the network. See `station/README.md`
 for hardware and deployment steps.
@@ -429,6 +435,8 @@ changes the producer-code suffix while keeping the same date, so all SKUs
 packed under one lot trace together. `weigh_trace` reports the lot's customer,
 not a product-level one. Added by
 `supabase/migrations/20261227000000_production_customer_selection.sql`.
+`print_setup` and `mark_print_setup_sample()` are added by
+`supabase/migrations/20261228000000_print_setup.sql`.
 
 ### Target weights and normal variation
 
@@ -452,7 +460,11 @@ edits in the Labels tab reach it without a restart.
 
 Two staff tabs consume this data (manager login required for all writes):
 
-- **Labels** — lists SKUs and edits product master data (name, group, species,
+- **Labels** — opens with **Prepare print run**: choose a station and product,
+  enter the lot code (`YYDDD-<code>`), see the customer derived from the producer
+  ID, and click **Finalize for printing**. That saves the selection and asks the
+  station to print a sample label; the card shows when the sample was confirmed.
+  The rest of the tab lists SKUs and edits product master data (name, group, species,
   target/tolerance/tare, units per case, ingredients, assigned template, active
   flag). Products are customer-free; the customer belongs to the production
   run (see below). SKUs are classified into **product groups** (see below);

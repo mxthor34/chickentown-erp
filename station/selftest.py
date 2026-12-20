@@ -33,7 +33,7 @@ USER_ID = "11111111-1111-4111-8111-111111111111"
 STATION_ID = "22222222-2222-4222-8222-222222222222"
 TEMPLATE_ID = "33333333-3333-4333-8333-333333333333"
 
-STATE = {"events": [], "zpl_streams": [], "case_labels": []}
+STATE = {"events": [], "zpl_streams": [], "case_labels": [], "sample_marks": []}
 
 CASE_TEMPLATE_ID = "77777777-7777-4777-8777-777777777777"
 CASE_TEMPLATE_ZPL = """^XA
@@ -109,6 +109,11 @@ CUSTOMERS = [{
     "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "name": "Maranatha Farms",
     "code": "101", "logo_asset_id": CUSTOMER_LOGO_ID,
 }]
+PRINT_SETUP = [{
+    "station_code": "SCALE-01", "product_id": PRODUCTS[0]["id"],
+    "lot_code": "26353-101", "customer_id": CUSTOMERS[0]["id"],
+    "status": "finalized", "sample_status": "none",
+}]
 STATIONS = [{"id": STATION_ID, "code": "SCALE-01", "label": "Weigh station 1",
              "active": True, "auth_user_id": USER_ID, "ntep_cert_no": "TEST",
              "last_verified_on": "2026-12-17"}]
@@ -138,6 +143,8 @@ class MockHandler(BaseHTTPRequestHandler):
             self._send(200, CASE_TEMPLATES)
         elif path == "/rest/v1/customers":
             self._send(200, CUSTOMERS)
+        elif path == "/rest/v1/print_setup":
+            self._send(200, PRINT_SETUP)
         elif path == "/rest/v1/stations":
             self._send(200, STATIONS)
         else:
@@ -159,6 +166,11 @@ class MockHandler(BaseHTTPRequestHandler):
             self._send(200, {"ok": True, "result": {
                 "id": payload.get("event_id"), "net_g": payload.get("net_g"),
                 "duplicate": False}})
+        elif path == "/rest/v1/rpc/mark_print_setup_sample":
+            payload = json.loads(raw)
+            STATE["sample_marks"].append(payload)
+            PRINT_SETUP[0]["sample_status"] = payload.get("p_sample_status", "failed")
+            self._send(200, None)
         elif path == "/rest/v1/rpc/ensure_station_lot":
             self._send(200, {"lot_code": json.loads(raw).get("p_lot_code")})
         elif path == "/rest/v1/case_labels":
@@ -371,6 +383,19 @@ def main():
         assert "Maranatha Farms" not in internal_zpl, internal_zpl[:200]
         assert STATE["events"][-1]["lot_code"] == "26353-101", STATE["events"][-1]
         print("PASS  internal SKU used the internal label and auto lot code")
+
+        # --- finalized pre-print selection -------------------------------
+        before_sample = len(STATE["zpl_streams"])
+        PRINT_SETUP[0]["sample_status"] = "pending"
+        wait_for(lambda: len(STATE["sample_marks"]) >= 1, 20,
+                 "sample label was not reported by the station")
+        mark = STATE["sample_marks"][0]
+        assert mark["p_sample_status"] == "printed", mark
+        sample_zpl = STATE["zpl_streams"][before_sample].decode("utf-8", "replace")
+        assert "Maranatha Farms" in sample_zpl, sample_zpl[:200]
+        assert CUSTOMER_LOGO_SNIPPET in sample_zpl, sample_zpl[:200]
+        assert "LOT 26353-101" in sample_zpl, sample_zpl[:200]
+        print("PASS  finalized print setup printed a customer sample label")
 
         # --- manual partial case -----------------------------------------
         status, case_result = http_post(

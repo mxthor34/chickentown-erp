@@ -87,6 +87,30 @@ class ERPContractTests(unittest.TestCase):
         ):
             self.assertIn(token, sql)
 
+    def test_prepare_print_run_wiring(self):
+        sql = read("supabase/migrations/20261228000000_print_setup.sql")
+        for token in (
+            "create table if not exists public.print_setup",
+            "sample_status", "mark_print_setup_sample", "STATION_NOT_AUTHORIZED",
+            "erp read print setup", "erp write print setup",
+        ):
+            self.assertIn(token, sql)
+        agent = read("station/agent.py")
+        for token in (
+            "PRINT_SETUP_QUERY", "def parse_lot", "def _print_setup_sample",
+            "def process_print_setup", "mark_print_setup_sample",
+        ):
+            self.assertIn(token, agent)
+        app = read("staff/app.js")
+        for token in (
+            "print_setup?select=*", "Finalize for printing", "print-station",
+            "print-product", "print-lot", "print-customer",
+            "resolution=merge-duplicates", "'Prepare print run'",
+        ):
+            self.assertIn(token, app)
+        selftest = read("station/selftest.py")
+        self.assertIn("finalized print setup printed a customer sample label", selftest)
+
     def test_production_customer_selection_wiring(self):
         sql = read("supabase/migrations/20261227000000_production_customer_selection.sql")
         for token in (
@@ -142,9 +166,9 @@ class ERPContractTests(unittest.TestCase):
 
     def test_assets_bumped(self):
         html = read("staff/index.html")
-        self.assertIn("app.js?v=64", html)
+        self.assertIn("app.js?v=66", html)
         self.assertIn("styles.css?v=46", html)
-        self.assertIn("v64", read("staff/sw.js"))
+        self.assertIn("v66", read("staff/sw.js"))
 
     def test_product_groups_migration(self):
         sql = read("supabase/migrations/20261224000000_create_product_groups.sql")

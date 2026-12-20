@@ -43,6 +43,9 @@
     products: [],         // ERP SKU master (with template embedded)
     productGroups: [],    // product classification groups (VistaTrac-style)
     customers: [],        // production customers: producer code + logo asset
+    stations: [],         // weigh stations with local print agents
+    printSetup: [],       // finalized pre-print selections + sample status
+    printStationCode: '', // station selected in the prepare-print card
     labelTemplates: [],   // versioned ZPL templates
     labelAssets: [],      // logo ^GF snippets
     weighRows: [],        // weigh_trace rows for the current report filter
@@ -843,6 +846,14 @@
       fetchErpTable(
         'customers?select=id,name,code,logo_asset_id&order=name.asc',
         function (rows) { state.customers = rows; }
+      ),
+      fetchErpTable(
+        'stations?select=id,code,label&active=eq.true&order=code.asc',
+        function (rows) { state.stations = rows; }
+      ),
+      fetchErpTable(
+        'print_setup?select=*',
+        function (rows) { state.printSetup = rows; }
       ),
       fetchErpTable(
         'product_groups?select=id,name&order=name.asc',
@@ -2845,6 +2856,50 @@
     }
   }
 
+  function customerByCode(code) {
+    return state.customers.find(function (c) { return c.code === code; }) || null;
+  }
+  function lotSuffix(lot) {
+    var match = /-(\w+)$/.exec(str(lot).trim());
+    return match ? match[1] : '';
+  }
+  function updatePrintCustomer() {
+    var node = document.getElementById('print-customer');
+    if (!node) return;
+    var customer = customerByCode(lotSuffix(field('print-lot')));
+    node.textContent = customer ? customer.name + ' (' + customer.code + ')' : '—';
+  }
+  function finalizePrintSetup() {
+    var station = field('print-station');
+    var productId = field('print-product');
+    var lot = field('print-lot').trim();
+    if (!station || !productId || !lot) {
+      toast('Choose a station, product and lot code first.', 'error'); return;
+    }
+    var customer = customerByCode(lotSuffix(lot));
+    if (!customer) {
+      toast('No customer matches the producer code in that lot code.', 'error'); return;
+    }
+    apiFetch(SUPABASE_URL + '/rest/v1/print_setup?on_conflict=station_code', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify({
+        station_code: station,
+        product_id: productId,
+        lot_code: lot,
+        customer_id: customer.id,
+        status: 'finalized',
+        sample_status: 'pending',
+        sample_error: '',
+        finalized_at: new Date().toISOString(),
+        finalized_by: storeGet(EMAIL_KEY) || 'manager'
+      })
+    }).then(function (res) { return readJson(res); }).then(function () {
+      toast('Print run finalized. The station will print a sample label.', 'success');
+      return refreshAll();
+    }).catch(function (err) { toast('Finalize failed: ' + err.message, 'error'); });
+  }
+
   function saveCustomer() {
     var name = field('erp-customer-name').trim();
     var code = field('erp-customer-code').trim();
@@ -2934,6 +2989,50 @@
       el('div', { class: 'field' }, el('button', {
         type: 'button', class: 'btn btn-primary', text: 'Add customer', onclick: saveCustomer
       }))
+    );
+
+    var stationOptions = state.stations.map(function (s) {
+      return { value: s.code, text: s.code + (s.label ? ' — ' + s.label : '') };
+    });
+    var selectedStation = state.printStationCode ||
+      (state.stations[0] && state.stations[0].code) || '';
+    var setup = state.printSetup.find(function (r) { return r.station_code === selectedStation; }) || null;
+    var setupStatus = setup
+      ? 'Sample label: ' + ({
+          printed: 'printed and confirmed by the station',
+          failed: 'failed — ' + (setup.sample_error || 'see station'),
+          pending: 'waiting for station…',
+          none: 'not yet printed'
+        }[setup.sample_status] || setup.sample_status)
+      : 'No finalized selection for this station yet.';
+    var printCard = card('Prepare print run', 'confirm product and lot before printing',
+      el('div', { class: 'erp-form' },
+        el('div', { class: 'field' }, el('label', { text: 'Station', for: 'print-station' }),
+          (function () {
+            var select = el('select', { id: 'print-station', onchange: function () {
+              state.printStationCode = field('print-station'); renderLabels();
+            } });
+            fillSelect(select, stationOptions, selectedStation, 'No station');
+            return select;
+          })()),
+        el('div', { class: 'field' }, el('label', { text: 'Product', for: 'print-product' }),
+          (function () {
+            var select = el('select', { id: 'print-product' });
+            fillSelect(select, state.products.map(function (p) {
+              return { value: p.id, text: p.sku + ' — ' + p.name };
+            }), setup ? setup.product_id : '', 'Select product');
+            return select;
+          })()),
+        el('div', { class: 'field' }, el('label', { text: 'Lot code', for: 'print-lot' }),
+          el('input', { id: 'print-lot', value: setup ? setup.lot_code : '',
+            maxlength: 32, placeholder: 'YYDDD-<producer code>', oninput: updatePrintCustomer })),
+        el('div', { class: 'field' }, el('label', { text: 'Customer (from producer ID)', for: 'print-customer' }),
+          el('p', { id: 'print-customer', class: 'fine-print' }))
+      ),
+      el('div', { class: 'button-row' },
+        el('button', { type: 'button', class: 'btn btn-primary',
+          text: 'Finalize for printing', onclick: finalizePrintSetup })),
+      el('p', { class: 'fine-print', text: setupStatus })
     );
 
     var productForm = el('div', { class: 'erp-form' },
@@ -3034,6 +3133,7 @@
     );
 
     els.labelsBody.replaceChildren(
+      printCard,
       card('Products (SKUs)', '(click Edit to load a product)',
         makeTable(['SKU', 'Name', 'Group', 'Target', 'Status', 'Label', ''], listRows, 'compact')),
       groupsCard,
@@ -3055,6 +3155,7 @@
       card('Label templates', 'versioned ZPL', templateForm),
       card('Logo assets', '^GF graphic snippets', logoForm)
     );
+    updatePrintCustomer();
   }
 
   function saveProduct() {
