@@ -87,6 +87,14 @@ class ERPContractTests(unittest.TestCase):
         ):
             self.assertIn(token, sql)
 
+    def test_products_table_scroll_and_editor_placement(self):
+        app = read("staff/app.js")
+        self.assertIn("class: 'products-scroll'", app)
+        self.assertLess(app.index("card('Products (SKUs)'"), app.index("card('Edit product'"))
+        self.assertLess(app.index("card('Edit product'"), app.index("groupsCard,"))
+        css = read("staff/styles.css")
+        self.assertIn(".products-scroll { max-height: 300px; overflow: auto;", css)
+
     def test_prepare_print_run_wiring(self):
         sql = read("supabase/migrations/20261228000000_print_setup.sql")
         for token in (
@@ -166,9 +174,9 @@ class ERPContractTests(unittest.TestCase):
 
     def test_assets_bumped(self):
         html = read("staff/index.html")
-        self.assertIn("app.js?v=66", html)
-        self.assertIn("styles.css?v=46", html)
-        self.assertIn("v66", read("staff/sw.js"))
+        self.assertIn("app.js?v=67", html)
+        self.assertIn("styles.css?v=47", html)
+        self.assertIn("v67", read("staff/sw.js"))
 
     def test_product_groups_migration(self):
         sql = read("supabase/migrations/20261224000000_create_product_groups.sql")

@@ -170,6 +170,8 @@ textarea { font: inherit; }
 
 /* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.products-scroll { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.products-scroll thead th { position: sticky; top: 0; z-index: 1; }
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th, .data-table td { padding: .7rem .85rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
 .data-table thead th { background: #f3f7f4; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -405,5 +407,5 @@ textarea { font: inherit; }
   .progress-rail { position: static; }
   .app-main { padding: 0; max-width: none; }
   .card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
-  .table-wrap { overflow: visible; border: 0; }
+  .table-wrap, .products-scroll { overflow: visible; border: 0; max-height: none; }
 }

@@ -3135,10 +3135,8 @@
     els.labelsBody.replaceChildren(
       printCard,
       card('Products (SKUs)', '(click Edit to load a product)',
-        makeTable(['SKU', 'Name', 'Group', 'Target', 'Status', 'Label', ''], listRows, 'compact')),
-      groupsCard,
-      card('Customers', 'producer codes and logos',
-        makeTable(['Customer', 'Code', 'Logo'], customerRows, 'compact'), customerForm),
+        el('div', { class: 'products-scroll' },
+          makeTable(['SKU', 'Name', 'Group', 'Target', 'Status', 'Label', ''], listRows, 'compact'))),
       card('Edit product', selected ? selected.sku : 'New', productForm,
         el('p', { class: 'fine-print' },
           (selected && selected.is_internal
@@ -3152,6 +3150,9 @@
           el('button', { type: 'button', class: 'btn btn-secondary', text: 'New product', onclick: function () {
             state.selectedProductId = ''; state.selectedTemplateId = ''; renderLabels();
           } }))),
+      groupsCard,
+      card('Customers', 'producer codes and logos',
+        makeTable(['Customer', 'Code', 'Logo'], customerRows, 'compact'), customerForm),
       card('Label templates', 'versioned ZPL', templateForm),
       card('Logo assets', '^GF graphic snippets', logoForm)
     );
