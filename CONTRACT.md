@@ -202,9 +202,9 @@ Staff-only (manager Supabase Auth) logs based on `CPS/HACCP/PRPs.odt`:
     strips, food-grade oil), misc (rack covers, trash bags) and restroom
     (toilet paper, paper towels). Each item is a boolean in `answers` keyed
     `preop_supply_*`; checked means "In stock", unchecked means "Reorder
-    needed". These are optional (they never block submission), and
-    `preop_supply_notes` records items to reorder. The printable binder shows
-    the same results.
+    needed". These are optional (they never block submission); use the log's
+    existing `notes` field to record items to reorder. The printable binder
+    shows the same results.
   "General" in Operations is always available. If no Pre-Op log exists for the
   date, all process-specific Operations sections are disabled and shown as
   "not applicable"; disabled items are omitted from the submitted answers. The Operational log is grouped into a

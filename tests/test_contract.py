@@ -311,8 +311,8 @@ class TemperaturePageTests(unittest.TestCase):
         self.assertIn(".temp-register", self.css)
 
     def test_new_shell_version_is_cached(self):
-        self.assertIn("v68", self.sw)
-        self.assertIn("app.js?v=68", self.index)
+        self.assertIn("v69", self.sw)
+        self.assertIn("app.js?v=69", self.index)
         self.assertIn("res.status === 404", self.app)
 
     def test_migration_has_tables_rpcs_and_audit(self):
@@ -465,8 +465,8 @@ class ChecklistTests(unittest.TestCase):
     def test_docs_and_shell_version(self):
         self.assertIn("## Per-cut-sheet production checklist", self.contract)
         self.assertIn("## 7. Production checklist", read("staff/README.md"))
-        self.assertIn("v68", self.sw)
-        self.assertIn("app.js?v=68", self.index)
+        self.assertIn("v69", self.sw)
+        self.assertIn("app.js?v=69", self.index)
         self.assertIn("styles.css?v=47", self.index)
 
 
@@ -516,8 +516,8 @@ class HaccpProcessSelectorTests(unittest.TestCase):
         for token in ("data-haccp-optional", "haccpProcessResult",
                       "Processes occurring today"):
             self.assertIn(token, app)
-        self.assertIn("v68", read("staff/sw.js"))
-        self.assertIn("app.js?v=68", read("staff/index.html"))
+        self.assertIn("v69", read("staff/sw.js"))
+        self.assertIn("app.js?v=69", read("staff/index.html"))
         for token in ("HACCP_PROCESS_SECTIONS", "haccpSectionEnabled",
                       "if (input.disabled) return", "not applicable today",
                       "Pre-Operational log for this date"):
@@ -588,17 +588,16 @@ class HaccpProcessSelectorTests(unittest.TestCase):
             exporter = fh.read()
         for key in ("preop_supply_vac_bags", "preop_supply_custom_labels",
                     "preop_supply_cut_gloves", "preop_supply_paa",
-                    "preop_supply_trash_bags", "preop_supply_paper_towels",
-                    "preop_supply_notes"):
+                    "preop_supply_trash_bags", "preop_supply_paper_towels"):
             self.assertIn("['" + key + "'", app)
             self.assertIn('("' + key + '"', exporter)
             self.assertIn("'" + key + "'", migration)
-        self.assertEqual(len(re.findall(r"\['preop_supply_[a-z_]+'", app)), 23)
-        self.assertEqual(len(re.findall(r'\("preop_supply_[a-z_]+"', exporter)), 23)
+        self.assertEqual(len(re.findall(r"\['preop_supply_[a-z_]+'", app)), 22)
+        self.assertEqual(len(re.findall(r'\("preop_supply_[a-z_]+"', exporter)), 22)
         for token in ("'supply'", "Reorder needed", "Supply Checks",
                       "data-haccp-optional"):
             self.assertIn(token, app)
-        self.assertIn("preop_supply_notes", read("CONTRACT.md"))
+        self.assertIn("use the log's", read("CONTRACT.md"))
         self.assertIn("20261229000000_add_preop_supply_checks.sql",
                       read("SETUP.md"))
 

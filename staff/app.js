@@ -161,8 +161,7 @@
     ['preop_supply_rack_covers', 'MISC — Rack Covers', 'supply'],
     ['preop_supply_trash_bags', 'MISC — Trash Bags', 'supply'],
     ['preop_supply_toilet_paper', 'RESTROOM — Toilet Paper', 'supply'],
-    ['preop_supply_paper_towels', 'RESTROOM — Paper Towels', 'supply'],
-    ['preop_supply_notes', 'Reorder notes / items to order', 'text']
+    ['preop_supply_paper_towels', 'RESTROOM — Paper Towels', 'supply']
   ];
   var HACCP_ITEMS = {
     pre_op: {
