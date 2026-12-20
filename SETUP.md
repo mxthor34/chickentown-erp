@@ -212,8 +212,9 @@ actually sends.
    `supabase/migrations/20261225000000_add_case_labels.sql`, then
    `supabase/migrations/20261226000000_add_internal_labels.sql`, then
    `supabase/migrations/20261227000000_production_customer_selection.sql`, then
-   `supabase/migrations/20261228000000_print_setup.sql` in the SQL editor (all
-   idempotent). They add the product, label, lot, run, station, weigh
+   `supabase/migrations/20261228000000_print_setup.sql`, then
+   `supabase/migrations/20261229000000_add_preop_supply_checks.sql` in the SQL
+   editor (all idempotent). They add the product, label, lot, run, station, weigh
    event, ledger and audit tables, the `record_weigh_event` RPC, the
    `units_per_case` field used by the traceability report, the seeded product
    groups used to classify SKUs in the Labels tab, and the typed label

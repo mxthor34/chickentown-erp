@@ -195,6 +195,16 @@ Staff-only (manager Supabase Auth) logs based on `CPS/HACCP/PRPs.odt`:
   same date: Slaughter enables "Slaughter — CCP1B"; Post-Processing or Grinding
   enables "Debone / Further Processing / Ground Production"; RTE enables "Bone
   Broth Production — CCP4B"; Pet Treats enables "Pet Treat Production [VDACS]".
+  - Pre-Op also has a **Supply Checks** section for stock levels: packaging
+    (vac bags, sausage bags, box liners, seal tape, box tape, custom labels,
+    printer labels), PPE (gloves, hairnets, beardnets, aprons, cut gloves),
+    cleaning supplies (dish detergent, hand soap, bleach, PAA, concentration
+    strips, food-grade oil), misc (rack covers, trash bags) and restroom
+    (toilet paper, paper towels). Each item is a boolean in `answers` keyed
+    `preop_supply_*`; checked means "In stock", unchecked means "Reorder
+    needed". These are optional (they never block submission), and
+    `preop_supply_notes` records items to reorder. The printable binder shows
+    the same results.
   "General" in Operations is always available. If no Pre-Op log exists for the
   date, all process-specific Operations sections are disabled and shown as
   "not applicable"; disabled items are omitted from the submitted answers. The Operational log is grouped into a

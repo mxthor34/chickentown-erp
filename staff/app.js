@@ -137,6 +137,33 @@
     ['preop_process_rte', 'RTE', 'optional'],
     ['preop_process_pet_treats', 'Pet Treats', 'optional']
   ];
+  // Supply levels are not sanitation completions: unchecked means "reorder
+  // needed" and must not block the Pre-Op log from being submitted.
+  var HACCP_PREOP_SUPPLIES = [
+    ['preop_supply_vac_bags', 'PACKAGING — Vac Bags', 'supply'],
+    ['preop_supply_sausage_bags', 'PACKAGING — Sausage Bags', 'supply'],
+    ['preop_supply_box_liners', 'PACKAGING — Box Liners', 'supply'],
+    ['preop_supply_seal_tape', 'PACKAGING — Seal Tape', 'supply'],
+    ['preop_supply_box_tape', 'PACKAGING — Box Tape', 'supply'],
+    ['preop_supply_custom_labels', 'PACKAGING — Custom Labels', 'supply'],
+    ['preop_supply_printer_labels', 'PACKAGING — Printer Labels', 'supply'],
+    ['preop_supply_gloves', 'PPE — Gloves', 'supply'],
+    ['preop_supply_hairnets', 'PPE — Hairnets', 'supply'],
+    ['preop_supply_beardnets', 'PPE — Beardnets', 'supply'],
+    ['preop_supply_aprons', 'PPE — Aprons', 'supply'],
+    ['preop_supply_cut_gloves', 'PPE — Cut Gloves', 'supply'],
+    ['preop_supply_dish_detergent', 'CLEANING — Dish Detergent', 'supply'],
+    ['preop_supply_hand_soap', 'CLEANING — Hand Soap', 'supply'],
+    ['preop_supply_bleach', 'CLEANING — Bleach', 'supply'],
+    ['preop_supply_paa', 'CLEANING — PAA', 'supply'],
+    ['preop_supply_concentration_strips', 'CLEANING — Concentration Strips', 'supply'],
+    ['preop_supply_food_grade_oil', 'CLEANING — Food-Grade Oil', 'supply'],
+    ['preop_supply_rack_covers', 'MISC — Rack Covers', 'supply'],
+    ['preop_supply_trash_bags', 'MISC — Trash Bags', 'supply'],
+    ['preop_supply_toilet_paper', 'RESTROOM — Toilet Paper', 'supply'],
+    ['preop_supply_paper_towels', 'RESTROOM — Paper Towels', 'supply'],
+    ['preop_supply_notes', 'Reorder notes / items to order', 'text']
+  ];
   var HACCP_ITEMS = {
     pre_op: {
       general: [
@@ -150,7 +177,10 @@
         ['preop_final_inspection', 'Final organoleptic inspection before work begins'],
         ['preop_lockout_tagout', 'Lock-out/tag-out: equipment unplugged, conveyor breaker off, locked and tagged']
       ],
-      specific: { 'Processes occurring today': HACCP_PREOP_PROCESSES }
+      specific: {
+        'Processes occurring today': HACCP_PREOP_PROCESSES,
+        'Supply Checks': HACCP_PREOP_SUPPLIES
+      }
     },
     post_op: [
       ['postop_debris_removed', 'Product debris removed; equipment requiring disassembly taken apart'],
@@ -959,8 +989,14 @@
     return value === true ? 'Running' : 'Not running';
   }
 
+  function haccpSupplyResult(value) {
+    return value === true ? 'In stock' : 'Reorder needed';
+  }
+
   function haccpDisplay(item, value) {
-    return item[2] === 'optional' ? haccpProcessResult(value) : haccpResult(value);
+    if (item[2] === 'optional') return haccpProcessResult(value);
+    if (item[2] === 'supply') return haccpSupplyResult(value);
+    return haccpResult(value);
   }
 
   function haccpItemGroups(type) {
@@ -1088,7 +1124,9 @@
           return;
         }
         var input = el('input', { type: 'checkbox', 'data-haccp-item': item[0] });
-        if (item[2] === 'optional') input.setAttribute('data-haccp-optional', 'true');
+        if (item[2] === 'optional' || item[2] === 'supply') {
+          input.setAttribute('data-haccp-optional', 'true');
+        }
         if (saved != null) input.checked = saved === true;
         input.disabled = !enabled;
         section.append(el('div', { class: 'haccp-item' },
