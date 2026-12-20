@@ -140,28 +140,33 @@
   // Supply levels are not sanitation completions: unchecked means "reorder
   // needed" and must not block the Pre-Op log from being submitted.
   var HACCP_PREOP_SUPPLIES = [
-    ['preop_supply_vac_bags', 'PACKAGING — Vac Bags', 'supply'],
-    ['preop_supply_sausage_bags', 'PACKAGING — Sausage Bags', 'supply'],
-    ['preop_supply_box_liners', 'PACKAGING — Box Liners', 'supply'],
-    ['preop_supply_seal_tape', 'PACKAGING — Seal Tape', 'supply'],
-    ['preop_supply_box_tape', 'PACKAGING — Box Tape', 'supply'],
-    ['preop_supply_custom_labels', 'PACKAGING — Custom Labels', 'supply'],
-    ['preop_supply_printer_labels', 'PACKAGING — Printer Labels', 'supply'],
-    ['preop_supply_gloves', 'PPE — Gloves', 'supply'],
-    ['preop_supply_hairnets', 'PPE — Hairnets', 'supply'],
-    ['preop_supply_beardnets', 'PPE — Beardnets', 'supply'],
-    ['preop_supply_aprons', 'PPE — Aprons', 'supply'],
-    ['preop_supply_cut_gloves', 'PPE — Cut Gloves', 'supply'],
-    ['preop_supply_dish_detergent', 'CLEANING — Dish Detergent', 'supply'],
-    ['preop_supply_hand_soap', 'CLEANING — Hand Soap', 'supply'],
-    ['preop_supply_bleach', 'CLEANING — Bleach', 'supply'],
-    ['preop_supply_paa', 'CLEANING — PAA', 'supply'],
-    ['preop_supply_concentration_strips', 'CLEANING — Concentration Strips', 'supply'],
-    ['preop_supply_food_grade_oil', 'CLEANING — Food-Grade Oil', 'supply'],
-    ['preop_supply_rack_covers', 'MISC — Rack Covers', 'supply'],
-    ['preop_supply_trash_bags', 'MISC — Trash Bags', 'supply'],
-    ['preop_supply_toilet_paper', 'RESTROOM — Toilet Paper', 'supply'],
-    ['preop_supply_paper_towels', 'RESTROOM — Paper Towels', 'supply']
+    ['preop_supply_packaging', 'PACKAGING', 'supply-group'],
+    ['preop_supply_vac_bags', 'Vac Bags', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_sausage_bags', 'Sausage Bags', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_box_liners', 'Box Liners', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_seal_tape', 'Seal Tape', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_box_tape', 'Box Tape', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_custom_labels', 'Custom Labels', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_printer_labels', 'Printer Labels', 'supply', 'preop_supply_packaging'],
+    ['preop_supply_ppe', 'PPE', 'supply-group'],
+    ['preop_supply_gloves', 'Gloves', 'supply', 'preop_supply_ppe'],
+    ['preop_supply_hairnets', 'Hairnets', 'supply', 'preop_supply_ppe'],
+    ['preop_supply_beardnets', 'Beardnets', 'supply', 'preop_supply_ppe'],
+    ['preop_supply_aprons', 'Aprons', 'supply', 'preop_supply_ppe'],
+    ['preop_supply_cut_gloves', 'Cut Gloves', 'supply', 'preop_supply_ppe'],
+    ['preop_supply_cleaning', 'CLEANING', 'supply-group'],
+    ['preop_supply_dish_detergent', 'Dish Detergent', 'supply', 'preop_supply_cleaning'],
+    ['preop_supply_hand_soap', 'Hand Soap', 'supply', 'preop_supply_cleaning'],
+    ['preop_supply_bleach', 'Bleach', 'supply', 'preop_supply_cleaning'],
+    ['preop_supply_paa', 'PAA', 'supply', 'preop_supply_cleaning'],
+    ['preop_supply_concentration_strips', 'Concentration Strips', 'supply', 'preop_supply_cleaning'],
+    ['preop_supply_food_grade_oil', 'Food-Grade Oil', 'supply', 'preop_supply_cleaning'],
+    ['preop_supply_misc', 'MISC', 'supply-group'],
+    ['preop_supply_rack_covers', 'Rack Covers', 'supply', 'preop_supply_misc'],
+    ['preop_supply_trash_bags', 'Trash Bags', 'supply', 'preop_supply_misc'],
+    ['preop_supply_restroom', 'RESTROOM', 'supply-group'],
+    ['preop_supply_toilet_paper', 'Toilet Paper', 'supply', 'preop_supply_restroom'],
+    ['preop_supply_paper_towels', 'Paper Towels', 'supply', 'preop_supply_restroom']
   ];
   var HACCP_ITEMS = {
     pre_op: {
@@ -994,7 +999,7 @@
 
   function haccpDisplay(item, value) {
     if (item[2] === 'optional') return haccpProcessResult(value);
-    if (item[2] === 'supply') return haccpSupplyResult(value);
+    if (item[2] === 'supply' || item[2] === 'supply-group') return haccpSupplyResult(value);
     return haccpResult(value);
   }
 
@@ -1112,6 +1117,7 @@
           text: 'Tick this process on the Pre-Operational log for this date to enable the checklist.'
         }));
       }
+      var supplyInputs = {};
       group[1].forEach(function (item) {
         var saved = previous && previous.answers && hasOwn(previous.answers, item[0])
           ? previous.answers[item[0]] : null;
@@ -1123,13 +1129,35 @@
           return;
         }
         var input = el('input', { type: 'checkbox', 'data-haccp-item': item[0] });
-        if (item[2] === 'optional' || item[2] === 'supply') {
+        if (item[2] === 'optional' || item[2] === 'supply' || item[2] === 'supply-group') {
           input.setAttribute('data-haccp-optional', 'true');
         }
         if (saved != null) input.checked = saved === true;
         input.disabled = !enabled;
-        section.append(el('div', { class: 'haccp-item' },
+        supplyInputs[item[0]] = input;
+        var rowClass = 'haccp-item';
+        if (item[2] === 'supply-group') rowClass += ' supply-group';
+        if (item[2] === 'supply') rowClass += ' supply-sub';
+        section.append(el('div', { class: rowClass },
           el('label', { class: 'haccp-check' }, input, document.createTextNode(' ' + item[1]))));
+      });
+      // Category checks roll up their sub-checks and toggle them together.
+      group[1].forEach(function (item) {
+        if (item[2] !== 'supply-group') return;
+        var parent = supplyInputs[item[0]];
+        var children = [];
+        group[1].forEach(function (child) {
+          if (child[3] === item[0] && supplyInputs[child[0]]) children.push(supplyInputs[child[0]]);
+        });
+        parent.addEventListener('change', function () {
+          children.forEach(function (child) { child.checked = parent.checked; });
+        });
+        children.forEach(function (child) {
+          child.addEventListener('change', function () {
+            parent.checked = children.length > 0 && children.every(function (c) { return c.checked; });
+          });
+        });
+        parent.checked = children.length > 0 && children.every(function (c) { return c.checked; });
       });
       form.append(section);
     });

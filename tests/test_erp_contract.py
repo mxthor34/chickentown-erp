@@ -174,9 +174,9 @@ class ERPContractTests(unittest.TestCase):
 
     def test_assets_bumped(self):
         html = read("staff/index.html")
-        self.assertIn("app.js?v=69", html)
+        self.assertIn("app.js?v=70", html)
         self.assertIn("styles.css?v=47", html)
-        self.assertIn("v69", read("staff/sw.js"))
+        self.assertIn("v70", read("staff/sw.js"))
 
     def test_product_groups_migration(self):
         sql = read("supabase/migrations/20261224000000_create_product_groups.sql")
