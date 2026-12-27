@@ -24,6 +24,7 @@ class SupabaseClient:
             "apikey": self.anon,
             "Authorization": "Bearer " + (token or self.anon),
             "Content-Type": "application/json",
+            "Accept-Profile": "cps",
         }
         if prefer:
             headers["Prefer"] = prefer
