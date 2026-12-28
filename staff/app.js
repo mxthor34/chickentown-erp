@@ -767,7 +767,7 @@
   function apiFetch(url, options) {
     var opts = options || {};
     var token = storeGet(TOKEN_KEY);
-    var headers = { apikey: ANON_KEY, 'Accept-Profile': 'cps' };
+    var headers = { apikey: ANON_KEY, 'Accept-Profile': 'cps', 'Content-Profile': 'cps' };
     if (token) headers.Authorization = 'Bearer ' + token;
     Object.keys(opts.headers || {}).forEach(function (k) { headers[k] = opts.headers[k]; });
     if (opts.body != null && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
