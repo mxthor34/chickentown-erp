@@ -953,6 +953,7 @@
       if (state.view === 'temp') renderTemp();
       if (state.view === 'labels') renderLabels();
       if (state.view === 'trace') renderTrace();
+      if (state.view === 'financial') renderFinancial();
     });
   }
 
@@ -2244,7 +2245,7 @@
   // ------------------------------------------------------------ views / nav
   function setView(view) {
     state.view = view;
-    ['list', 'detail', 'edits', 'haccp', 'temp', 'labels', 'trace'].forEach(function (name) {
+    ['list', 'detail', 'edits', 'haccp', 'temp', 'labels', 'trace', 'financial'].forEach(function (name) {
       els['view-' + name].classList.toggle('hidden', name !== view);
       var tab = els['tab-' + name];
       var active = name === view;
@@ -2260,7 +2261,22 @@
     if (view === 'temp') renderTemp();
     if (view === 'labels') renderLabels();
     if (view === 'trace') renderTrace();
+    if (view === 'financial') renderFinancial();
     window.scrollTo(0, 0);
+  }
+
+  // ----------------------------------------------------------- financial view
+  function financialUrl() {
+    var raw = (window.RBF_CUTSHEET_CONFIG && window.RBF_CUTSHEET_CONFIG.DASHBOARD_URL) || '';
+    if (raw) return raw;
+    return './financial.html';
+  }
+  function renderFinancial() {
+    var frame = els.financialFrame;
+    if (!frame) return;
+    if (!frame.getAttribute('src')) {
+      frame.src = financialUrl();
+    }
   }
 
   // ----------------------------------------------------------- farm selector
@@ -3485,12 +3501,16 @@
     els.detailBack.addEventListener('click', function () { setView('list'); });
 
     ['tab-list', 'tab-detail', 'tab-edits', 'tab-haccp', 'tab-temp',
-      'tab-labels', 'tab-trace'].forEach(function (id) {
+      'tab-labels', 'tab-trace', 'tab-financial'].forEach(function (id) {
       els[id].addEventListener('click', function () { setView(els[id].getAttribute('data-view')); });
     });
 
     els.refreshLabels.addEventListener('click', function () { refreshAll().then(renderLabels); });
     els.refreshTrace.addEventListener('click', function () { refreshAll().then(renderTrace); });
+    els.refreshFinancial.addEventListener('click', function () {
+      var f = els.financialFrame;
+      if (f) { f.removeAttribute('src'); f.src = financialUrl(); }
+    });
     els.traceApply.addEventListener('click', applyTraceFilters);
     els.traceClear.addEventListener('click', function () {
       ['trace-from', 'trace-to', 'trace-sku', 'trace-lot'].forEach(function (id) {
@@ -3604,8 +3624,10 @@
       tdSubmit: document.getElementById('td-submit'),
       'tab-labels': document.getElementById('tab-labels'),
       'tab-trace': document.getElementById('tab-trace'),
+      'tab-financial': document.getElementById('tab-financial'),
       'view-labels': document.getElementById('view-labels'),
       'view-trace': document.getElementById('view-trace'),
+      'view-financial': document.getElementById('view-financial'),
       labelsBody: document.getElementById('labels-body'),
       labelsError: document.getElementById('labels-error'),
       refreshLabels: document.getElementById('refresh-labels'),
@@ -3615,7 +3637,10 @@
       refreshTrace: document.getElementById('refresh-trace'),
       traceApply: document.getElementById('trace-apply'),
       traceClear: document.getElementById('trace-clear'),
-      traceExport: document.getElementById('trace-export')
+      traceExport: document.getElementById('trace-export'),
+      financialError: document.getElementById('financial-error'),
+      financialFrame: document.getElementById('financial-frame'),
+      refreshFinancial: document.getElementById('refresh-financial')
     };
     wireEvents();
 

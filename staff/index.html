@@ -7,7 +7,7 @@
   <meta name="description" content="Staff dashboard for cut sheets, HACCP logs and temperature monitoring.">
   <title>Chickentown ERP — Staff</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=47">
+  <link rel="stylesheet" href="./styles.css?v=48">
 </head>
 <body>
   <!--
@@ -63,6 +63,7 @@
       <button type="button" class="tab" id="tab-temp" data-view="temp">Temperature</button>
       <button type="button" class="tab" id="tab-labels" data-view="labels">Labels</button>
       <button type="button" class="tab" id="tab-trace" data-view="trace">Production &amp; Trace</button>
+      <button type="button" class="tab" id="tab-financial" data-view="financial">Financial</button>
       <button type="button" class="tab hidden" id="tab-detail" data-view="detail">Cut sheet detail</button>
     </nav>
 
@@ -316,6 +317,21 @@
           <span class="muted">Exports are built in the browser; a hashed server-side audit can be added later.</span>
         </div>
       </section>
+
+      <!-- FINANCIAL VIEW -->
+      <section id="view-financial" class="view hidden" aria-labelledby="financial-heading">
+        <div class="view-heading">
+          <div>
+            <h2 id="financial-heading">Financial dashboard</h2>
+            <p class="muted">Chickentown Poultry Services financial dashboard (cash flow, KPIs, categories). Served from the generated dashboard.</p>
+          </div>
+          <button type="button" id="refresh-financial" class="btn btn-secondary">Reload</button>
+        </div>
+        <div id="financial-error" class="notice notice-error hidden" role="alert"></div>
+        <div class="financial-frame-wrap">
+          <iframe id="financial-frame" title="CPS financial dashboard" loading="lazy"></iframe>
+        </div>
+      </section>
     </main>
   </section>
 
@@ -328,6 +344,6 @@
   -->
   <script src="./config.example.js"></script>
   <script src="./config.js?v=71"></script>
-  <script src="./app.js?v=71"></script>
+  <script src="./app.js?v=72"></script>
 </body>
 </html>

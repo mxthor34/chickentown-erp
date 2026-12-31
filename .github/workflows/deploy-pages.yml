@@ -37,6 +37,11 @@ jobs:
           if [ -f index.html ]; then cp index.html "$site/index.html"; fi
           cp -R web/. "$site/cut-sheet/"
           cp -R staff/. "$site/staff/"
+          # Pull the generated CPS financial dashboard into the staff app so the
+          # "Financial" tab has something to embed. Best-effort: a failure here
+          # must not break the deploy.
+          curl -fsSL "https://raw.githubusercontent.com/mxthor34/rogue-branch-dashboards/main/dashboards/chickentown_poultry_services.html" \
+            -o "$site/staff/financial.html" || echo "financial dashboard fetch skipped"
           for dir in "$site/cut-sheet" "$site/staff"; do
             jq -nc --arg url "$SUPABASE_URL" --arg key "$SUPABASE_ANON_KEY" \
               '{ SUPABASE_URL: $url, SUPABASE_ANON_KEY: $key }' \

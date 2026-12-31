@@ -11,3 +11,4 @@ supabase/.temp/
 .DS_Store
 *.log
 *.token
+staff/financial.html
