@@ -2262,6 +2262,8 @@
     if (view === 'labels') renderLabels();
     if (view === 'trace') renderTrace();
     if (view === 'financial') renderFinancial();
+    var main = document.querySelector('.app-main');
+    if (main) main.classList.toggle('wide', view === 'financial');
     window.scrollTo(0, 0);
   }
 

@@ -135,7 +135,8 @@ textarea { font: inherit; }
   background: var(--amber-bg); color: var(--amber); font-size: .8rem; text-align: center;
 }
 
-.app-main { padding: clamp(1rem, 3vw, 2rem); max-width: 1280px; margin: 0 auto; }
+.app-main { padding: clamp(1rem, 3vw, 2rem); max-width: 1800px; margin: 0 auto; }
+.app-main.wide { max-width: 100%; }
 .view-heading {
   display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
   justify-content: space-between; margin-bottom: 1rem;
