@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="900">
+<title>Business Dashboard - Transactions</title>
+<script src="vendor/chart.umd.min.js"></script>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f2f4f7;color:#1d2733;-webkit-font-smoothing:antialiased}
+header{padding:28px 32px 8px}
+h1{font-size:27px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:#69748a;font-size:13px}
+.kpis{padding:0 32px 16px}
+.kpis-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin:0 0 8px}
+.kpis-row:last-child{margin-bottom:0}
+.card{background:#fff;border:1px solid #e4e9f0;border-radius:10px;padding:7px 12px}
+.card .label{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#6b7787}
+.card .value{font-size:16px;font-weight:500;margin-top:2px}
+.card .hint{font-size:8px;color:#6b7787;margin-top:1px}
+.green{color:#15803d}
+.red{color:#b91c1c}
+.blue{color:#2563eb}
+.charts{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:12px;padding:0 32px 16px}
+.chart-card{background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:14px}
+.chart-card h3{margin:4px 2px 12px;font-size:14px}
+.chart-card .legend{display:flex;flex-direction:column;gap:1px;margin:8px 0 0}
+.chart-card .legend .row{display:flex;align-items:baseline;gap:8px;font-size:12px}
+.chart-card .legend .dot{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none}
+.chart-card .legend .lbl{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chart-card .legend .num{margin-left:auto;text-align:right;color:#6b7787;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cf, .is{background:#fff;border:1px solid #e4e9f0;border-radius:12px;margin:0 32px 32px;padding:16px 18px;width:calc(100% - 64px)}
+.cf h2,.is h2{margin:0 0 2px;font-size:15px}
+.cf .cf-hdr,.is .cf-hdr{font-weight:650;font-size:13px;margin-top:6px}
+.cf .row,.is .row{display:flex;justify-content:flex-end;gap:6px;padding:3px 2px;border-bottom:1px solid #edf0f4;font-size:13px;font-variant-numeric:tabular-nums;align-items:baseline}
+.cf .row .l,.is .row .l{flex:0 0 auto;min-width:0}
+.cf .row .r,.is .row .r{flex:0 0 108px;text-align:right}
+.cf .row.bold,.is .row.bold{font-weight:700;border-top:1px solid #edf0f4;padding-top:4px}
+.recent{background:#fff;border:1px solid #e4e9f0;border-radius:12px;margin:0 32px 32px;border-collapse:collapse;width:calc(100% - 64px)}
+.recent th,.recent td{padding:9px 12px;text-align:left;font-size:13px;border-bottom:1px solid #edf0f4}
+.recent th{color:#6b7787;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.recent td.num{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.charts{grid-template-columns:1fr}}
+
+.statements{margin:0 32px 32px}
+.stmt-head{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.stmt-head h2{font-size:16px;margin:0}
+.stmt-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.stmt-col{background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:14px 18px;min-width:0}
+.stmt-col h3{margin:0 0 10px;font-size:14px}
+.stmt-quarters{display:flex;flex-direction:column;gap:14px}
+.stmt-q{border-top:1px solid #edf0f4;padding-top:8px}
+.stmt-q:first-child{border-top:0;padding-top:0}
+.cf-hdr,.is-hdr{font-weight:650;font-size:13px;margin:0 0 6px;color:#1d2733}
+.cf .row,.is .row,.stmt-col .row{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;border-bottom:1px solid #edf0f4;font-size:12.5px;font-variant-numeric:tabular-nums;align-items:baseline}
+.stmt-col .row .l{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569}
+.stmt-col .row .r{flex:0 0 100px;text-align:right;color:#1d2733}
+.stmt-col .row.section{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b7787;border-bottom:1px solid #cbd5e1;margin-top:6px}
+.stmt-col .row.section .r{display:none}
+.stmt-col .row.subtotal{font-weight:650;border-top:1px solid #cbd5e1;padding-top:4px}
+.stmt-col .row.total{font-weight:750;font-size:14px;border-top:2px solid #334155;padding-top:6px;color:#111827}
+.stmt-col .row.total .r{color:#111827}
+@media(max-width:900px){.stmt-grid{grid-template-columns:1fr}}
+
+
+.bs{margin:0 32px 32px;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:16px 18px}
+.bs h2{margin:0 0 2px;font-size:15px}
+.bs .sub{color:#6b7787;font-size:12px;margin:0 0 12px}
+.bs .bs-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.bs .bs-col{min-width:0}
+.bs .sec{margin:0 0 12px}
+.bs .sec-hdr{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#1d2733;margin:10px 0 4px;border-bottom:2px solid #cbd5e1;padding-bottom:2px}
+.bs .row{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;border-bottom:1px solid #edf0f4;font-size:12.5px;font-variant-numeric:tabular-nums;align-items:baseline}
+.bs .row .l{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569}
+.bs .row .r{flex:0 0 110px;text-align:right;color:#1d2733}
+.bs .row.subtotal{font-weight:650;border-top:1px solid #cbd5e1;padding-top:4px}
+.bs .row.total{font-weight:750;font-size:13.5px;border-top:2px solid #334155;padding-top:6px;color:#111827}
+.bs .row.total .r{color:#111827}
+.bs .row.check{font-weight:700;color:#16a034}
+.bs .empty{color:#94a3b8;font-style:italic;font-size:12px;padding:2px 0}
+@media(max-width:900px){.bs .bs-grid{grid-template-columns:1fr}}
+
+
+.statements{margin:0 32px 32px}
+.stmt-head{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.stmt-head h2{font-size:16px;margin:0}
+.stmt-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.stmt-col{background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:14px 18px;min-width:0}
+.stmt-col h3{margin:0 0 10px;font-size:14px}
+.stmt-quarters{display:flex;flex-direction:column;gap:14px}
+.stmt-q{border-top:1px solid #edf0f4;padding-top:8px}
+.stmt-q:first-child{border-top:0;padding-top:0}
+.cf-hdr,.is-hdr{font-weight:650;font-size:13px;margin:0 0 6px;color:#1d2733}
+.cf .row,.is .row,.stmt-col .row{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;border-bottom:1px solid #edf0f4;font-size:12.5px;font-variant-numeric:tabular-nums;align-items:baseline}
+.stmt-col .row .l{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569}
+.stmt-col .row .r{flex:0 0 100px;text-align:right;color:#1d2733}
+.stmt-col .row.section{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b7787;border-bottom:1px solid #cbd5e1;margin-top:6px}
+.stmt-col .row.section .r{display:none}
+.stmt-col .row.subtotal{font-weight:650;border-top:1px solid #cbd5e1;padding-top:4px}
+.stmt-col .row.total{font-weight:750;font-size:14px;border-top:2px solid #334155;padding-top:6px;color:#111827}
+.stmt-col .row.total .r{color:#111827}
+@media(max-width:900px){.stmt-grid{grid-template-columns:1fr}}
+
+
+.prodtable{margin:0 32px 32px;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:16px 18px}
+.prodtable h2{margin:0 0 2px;font-size:15px}
+.prodtable .sub{color:#6b7787;font-size:12px;margin:0 0 12px}
+.prodtable table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.prodtable th,.prodtable td{text-align:right;padding:6px 10px;border-bottom:1px solid #edf0f4}
+.prodtable th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#6b7787}
+.prodtable th:first-child,.prodtable td:first-child{text-align:left}
+.prodtable tr.total td{font-weight:700;border-top:2px solid #334155}
+.prodtable .empty{color:#94a3b8;font-style:italic;font-size:12px;padding:6px 0}
+@media(max-width:900px){.prodtable{margin:0 16px 24px}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Business Dashboard — Chickentown ERP</h1>
+  <div class="sub">Transactions from <b>Bank of The James_transactions.ods</b> - Apr 28, 2026 - Dec 28, 2026</div>
+</header>
+<div class="kpis">
+  <div class="kpis-row">
+    <div class="card"><div class="label">Total Income</div><div class="value green">$211,221.22</div><div class="hint">sum of positive amounts</div></div>
+    <div class="card"><div class="label">Total Expenses</div><div class="value red">$197,498.20</div><div class="hint">sum of negative amounts</div></div>
+    <div class="card"><div class="label">Net Income</div><div class="value blue">$13,723.02</div><div class="hint">income - expenses</div></div>
+    <div class="card"><div class="label">Operating Income</div><div class="value green">$195,364.12</div><div class="hint">revenue only (excludes contributions &amp; refunds)</div></div>
+    <div class="card"><div class="label">Operating Expenses</div><div class="value red">$165,743.22</div><div class="hint">labor + supplies + H2A + utilities + propane + maintenance + payroll tax + insurance + office + usda + gas</div></div>
+    <div class="card"><div class="label">CapEx</div><div class="value red">$24,520.05</div><div class="hint">plant improvement</div></div>
+  </div>
+  <div class="kpis-row">
+    <div class="card"><div class="label">Total Birds Processed</div><div class="value">13,279</div><div class="hint">birds processed</div></div>
+    <div class="card"><div class="label">Revenue per Bird</div><div class="value">$14.71</div><div class="hint">operating income / birds processed</div></div>
+    <div class="card"><div class="label">Total Costs per Bird</div><div class="value">$14.87</div><div class="hint">total expenses / birds processed</div></div>
+    <div class="card"><div class="label">Operating Costs per Bird</div><div class="value">$12.48</div><div class="hint">operating expenses / birds processed</div></div>
+    <div class="card"><div class="label">Net Profit per Bird</div><div class="value blue">$-0.16</div><div class="hint">net profit per bird</div></div>
+    <div class="card"><div class="label">Gross Profit per Bird</div><div class="value blue">$2.23</div><div class="hint">(operating income - operating expenses) / birds processed</div></div>
+    <div class="card"><div class="label">Current Balance</div><div class="value">$14,720.84</div><div class="hint">bank balance (auto-updated)</div></div>
+  </div>
+</div>
+<div class="charts">
+  <div class="chart-card"><h3>Monthly by Category</h3><canvas id="c1" width="600" height="360"></canvas></div>
+  <div class="chart-card"><h3>Monthly Income vs Expenses</h3><canvas id="c3" width="600" height="320"></canvas></div>
+  <div class="chart-card"><h3>Expenses by Category</h3><svg id="c2svg" width="100%" height="300" viewBox="0 0 380 300" xmlns="http://www.w3.org/2000/svg"><path d="M150.00,40.00 A110,110 0 1,1 112.65,253.46 L126.23,215.84 A70,70 0 1,0 150.00,80.00 Z" fill="#38bdf8"><title>labor: $109,639.02</title></path><path d="M112.65,253.46 A110,110 0 0,1 47.43,189.75 L84.73,175.30 A70,70 0 0,0 126.23,215.84 Z" fill="#fbbf24"><title>supplies: $26,862.27</title></path><path d="M47.43,189.75 A110,110 0 0,1 49.13,106.12 L85.81,122.08 A70,70 0 0,0 84.73,175.30 Z" fill="#4ade80"><title>plant improvement: $24,520.05</title></path><path d="M49.13,106.12 A110,110 0 0,1 68.82,75.77 L98.34,102.77 A70,70 0 0,0 85.81,122.08 Z" fill="#a78bfa"><title>utilities: $10,383.44</title></path><path d="M68.82,75.77 A110,110 0 0,1 83.76,62.18 L107.85,94.12 A70,70 0 0,0 98.34,102.77 Z" fill="#f472b6"><title>H2A: $5,779.74</title></path><path d="M83.76,62.18 A110,110 0 0,1 100.53,51.75 L118.52,87.48 A70,70 0 0,0 107.85,94.12 Z" fill="#38bdf8"><title>payroll tax: $5,651.85</title></path><path d="M100.53,51.75 A110,110 0 0,1 113.71,46.16 L126.91,83.92 A70,70 0 0,0 118.52,87.48 Z" fill="#94a3b8"><title>maintenance: $4,093.71</title></path><path d="M113.71,46.16 A110,110 0 0,1 122.38,43.52 L132.42,82.24 A70,70 0 0,0 126.91,83.92 Z" fill="#fbbf24"><title>fees: $2,590.74</title></path><path d="M122.38,43.52 A110,110 0 0,1 128.27,42.17 L136.17,81.38 A70,70 0 0,0 132.42,82.24 Z" fill="#a78bfa"><title>lab: $1,726.86</title></path><path d="M128.27,42.17 A110,110 0 0,1 133.68,41.22 L139.62,80.77 A70,70 0 0,0 136.17,81.38 Z" fill="#f472b6"><title>pet treat: $1,570.00</title></path><path d="M133.68,41.22 A110,110 0 0,1 138.36,40.62 L142.59,80.39 A70,70 0 0,0 139.62,80.77 Z" fill="#4ade80"><title>misc: $1,347.33</title></path><path d="M138.36,40.62 A110,110 0 0,1 141.96,40.29 L144.88,80.19 A70,70 0 0,0 142.59,80.39 Z" fill="#38bdf8"><title>insurance: $1,034.18</title></path><path d="M141.96,40.29 A110,110 0 0,1 144.30,40.15 L146.37,80.09 A70,70 0 0,0 144.88,80.19 Z" fill="#94a3b8"><title>propane: $669.04</title></path><path d="M144.30,40.15 A110,110 0 0,1 146.50,40.06 L147.77,80.04 A70,70 0 0,0 146.37,80.09 Z" fill="#4ade80"><title>office: $630.14</title></path><path d="M146.50,40.06 A110,110 0 0,1 148.60,40.01 L149.11,80.01 A70,70 0 0,0 147.77,80.04 Z" fill="#fbbf24"><title>usda: $600.48</title></path><path d="M148.60,40.01 A110,110 0 0,1 150.00,40.00 L150.00,80.00 A70,70 0 0,0 149.11,80.01 Z" fill="#a78bfa"><title>gas: $399.35</title></path></svg><div class="legend"><div class='row'><span class='dot' style='background:#38bdf8'></span><span class='lbl'>labor</span><span class='num'>$109,639.02</span></div><div class='row'><span class='dot' style='background:#fbbf24'></span><span class='lbl'>supplies</span><span class='num'>$26,862.27</span></div><div class='row'><span class='dot' style='background:#4ade80'></span><span class='lbl'>plant improvement</span><span class='num'>$24,520.05</span></div><div class='row'><span class='dot' style='background:#a78bfa'></span><span class='lbl'>utilities</span><span class='num'>$10,383.44</span></div><div class='row'><span class='dot' style='background:#f472b6'></span><span class='lbl'>H2A</span><span class='num'>$5,779.74</span></div><div class='row'><span class='dot' style='background:#38bdf8'></span><span class='lbl'>payroll tax</span><span class='num'>$5,651.85</span></div><div class='row'><span class='dot' style='background:#94a3b8'></span><span class='lbl'>maintenance</span><span class='num'>$4,093.71</span></div><div class='row'><span class='dot' style='background:#fbbf24'></span><span class='lbl'>fees</span><span class='num'>$2,590.74</span></div><div class='row'><span class='dot' style='background:#a78bfa'></span><span class='lbl'>lab</span><span class='num'>$1,726.86</span></div><div class='row'><span class='dot' style='background:#f472b6'></span><span class='lbl'>pet treat</span><span class='num'>$1,570.00</span></div><div class='row'><span class='dot' style='background:#4ade80'></span><span class='lbl'>misc</span><span class='num'>$1,347.33</span></div><div class='row'><span class='dot' style='background:#38bdf8'></span><span class='lbl'>insurance</span><span class='num'>$1,034.18</span></div><div class='row'><span class='dot' style='background:#94a3b8'></span><span class='lbl'>propane</span><span class='num'>$669.04</span></div><div class='row'><span class='dot' style='background:#4ade80'></span><span class='lbl'>office</span><span class='num'>$630.14</span></div><div class='row'><span class='dot' style='background:#fbbf24'></span><span class='lbl'>usda</span><span class='num'>$600.48</span></div><div class='row'><span class='dot' style='background:#a78bfa'></span><span class='lbl'>gas</span><span class='num'>$399.35</span></div></div></div>
+</div>
+</div>
+<section class="statements">
+  <div class="stmt-head"><h2>Financial Statements</h2><span class="sub">Period: Apr 28, 2026 - Dec 28, 2026 - derived (monthly)</span></div>
+  <div class="stmt-grid">
+    <div class="stmt-col cf"><h3>Statement of Cash Flows</h3><div class="stmt-quarters">
+  <div class='stmt-q'><div class='cf-hdr'>December 2026 (Dec 01 - Dec 31)</div>
+    <div class='row'><span class='l'>income</span><span class='r'>$+20,868.80</span></div>
+    <div class='row'><span class='l'>labor</span><span class='r'>$-12,109.55</span></div>
+    <div class='row'><span class='l'>supplies</span><span class='r'>$-1,249.18</span></div>
+    <div class='row'><span class='l'>payroll tax</span><span class='r'>$-709.23</span></div>
+    <div class='row'><span class='l'>usda</span><span class='r'>$-424.32</span></div>
+    <div class='row'><span class='l'>fees</span><span class='r'>$-396.21</span></div>
+    <div class='row'><span class='l'>H2A</span><span class='r'>$-220.01</span></div>
+    <div class='row'><span class='l'>utilities</span><span class='r'>$-193.42</span></div>
+    <div class='row'><span class='l'>office</span><span class='r'>$-165.94</span></div>
+    <div class='row'><span class='l'>maintenance</span><span class='r'>$-160.00</span></div>
+    <div class='row'><span class='l'>gas</span><span class='r'>$-133.01</span></div>
+    <div class='row'><span class='l'>pet treat</span><span class='r'>$-200.00</span></div>
+    <div class='row'><span class='l'>Net cash from operating activities</span><span class='r'>$+5,107.93</span></div>
+    <div class='row'><span class='l'>Cash Flows from Investing Activities</span><span class='r'>$-200.00</span></div>
+    <div class='row'><span class='l'>Cash Flows from Financing Activities</span><span class='r'>$0.00</span></div>
+    <div class='row'><span class='l'>Net Change in Cash</span><span class='r'>$+4,907.93</span></div>
+    <div class='row'><span class='l'>Ending Cash Balance</span><span class='r'>$0.00</span></div>
+  </div>
+    </div></div>
+    <div class="stmt-col is"><h3>Income Statement</h3><div class="stmt-quarters">
+  <div class='stmt-q'><div class='is-hdr'>December 2026 (Dec 01 - Dec 31)</div>
+    <div class='row section'><span class='l'>Income</span><span class='r'></span></div>
+    <div class='row row'><span class='l'>income</span><span class='r'>$20,868.80</span></div>
+    <div class='row subtotal'><span class='l'>Total Income</span><span class='r'>$20,868.80</span></div>
+    <div class='row section'><span class='l'>Expenses</span><span class='r'></span></div>
+    <div class='row row'><span class='l'>labor</span><span class='r'>$12,109.55</span></div>
+    <div class='row row'><span class='l'>supplies</span><span class='r'>$1,249.18</span></div>
+    <div class='row row'><span class='l'>payroll tax</span><span class='r'>$709.23</span></div>
+    <div class='row row'><span class='l'>usda</span><span class='r'>$424.32</span></div>
+    <div class='row row'><span class='l'>fees</span><span class='r'>$396.21</span></div>
+    <div class='row row'><span class='l'>H2A</span><span class='r'>$220.01</span></div>
+    <div class='row row'><span class='l'>pet treat</span><span class='r'>$200.00</span></div>
+    <div class='row row'><span class='l'>utilities</span><span class='r'>$193.42</span></div>
+    <div class='row row'><span class='l'>office</span><span class='r'>$165.94</span></div>
+    <div class='row row'><span class='l'>maintenance</span><span class='r'>$160.00</span></div>
+    <div class='row row'><span class='l'>gas</span><span class='r'>$133.01</span></div>
+    <div class='row subtotal'><span class='l'>Total Expenses</span><span class='r'>$-15,960.87</span></div>
+    <div class='row total'><span class='l'>Net Income</span><span class='r'>$+4,907.93</span></div>
+  </div>
+    </div></div>
+  </div>
+</section>
+<table class="recent"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Balance</th></tr></thead><tbody>
+  <tr><td>Dec 28, 2026</td><td>Recur Payment 12/26 GA TELLO.COM TELLO MOBILE SEQ# 018636 9262</td><td>utilities</td><td class='num'>-10.97</td><td class='num'></td></tr>
+  <tr><td>Dec 28, 2026</td><td>Wilkes Telephone PHONE PYMT XXXXX991-7</td><td>utilities</td><td class='num'>-182.45</td><td class='num'></td></tr>
+  <tr><td>Dec 24, 2026</td><td>CHECK</td><td>pet treat</td><td class='num'>-200.00</td><td class='num'></td></tr>
+  <tr><td>Dec 24, 2026</td><td>CHECK</td><td>usda</td><td class='num'>-424.32</td><td class='num'></td></tr>
+  <tr><td>Dec 23, 2026</td><td>ADP WAGE PAY WAGE PAY 934144736590WPF</td><td>labor</td><td class='num'>-2500.00</td><td class='num'></td></tr>
+  <tr><td>Dec 22, 2026</td><td>INTUIT 52128943 TRAN FEE 524771230469481</td><td>fees</td><td class='num'>-80.53</td><td class='num'></td></tr>
+  <tr><td>Dec 22, 2026</td><td>INTUIT 52812443 DEPOSIT 524771230469481</td><td>income</td><td class='num'>+8053.40</td><td class='num'></td></tr>
+  <tr><td>Dec 22, 2026</td><td>Signature POS Debit 12/21 VA CHARLOTTE COU EXXON CORNER MA SEQ# 023553 9296</td><td>gas</td><td class='num'>-54.60</td><td class='num'></td></tr>
+  <tr><td>Dec 21, 2026</td><td>ADP Tax ADP Tax LFXKV 122115A01</td><td>payroll tax</td><td class='num'>-543.01</td><td class='num'></td></tr>
+  <tr><td>Dec 21, 2026</td><td>ADP WAGE PAY WAGE PAY 665087002264XKV</td><td>labor</td><td class='num'>-5064.93</td><td class='num'></td></tr>
+</tbody></table>
+<script>
+window.DASH = {"stats": {"income": 211221.22, "expense": 197498.2, "net": 13723.02, "count": 458, "current_balance": 14720.839999999998, "credit_balance": 0.0, "capex": 0.0, "cps_capex": 24520.05, "office_expense": 626.27, "utilities_expense": 10383.44, "feed_cost_per_bird": 0.0, "feed_lbs_per_bird": 0.0, "labor_per_bird": 0.0, "operating_income": 195364.12, "operating_expenses": 165743.22, "peak": 17150.1, "range": "Apr 28, 2026 - Dec 28, 2026", "live_bird_sales": 0.0, "chicken_count": 0.0, "total_egg_revenue": 0.0, "doz_eggs_bk": 0.0, "doz_eggs_bt": 0.0, "layer_feed_total": 0.0, "egg_profitability": 0.0, "total_birds_processed": 13279.0, "revenue_per_bird": 14.71, "total_costs_per_bird": 14.87, "operating_costs_per_bird": 12.48, "profit_per_bird": -0.16, "gross_profit_per_bird": 2.23}, "monthly": {"labels": ["Apr 2026", "May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"], "net": [13970.0, -7014.2, 15651.27, -14582.96, 15787.46, -2395.85, -26971.44, 14370.81, 4907.93], "income": [14000.0, 12780.8, 35050.6, 11714.37, 33365.05, 17044.22, 22769.9, 43627.48, 20868.8], "expense": [-30.0, -19795.0, -19399.33, -26297.33, -17577.59, -19440.07, -49741.34, -29256.67, -15960.87], "series": [{"label": "H2A", "stack": "main", "color": "#fb7185", "data": [0.0, -1223.55, 0.0, -778.29, -1297.95, -600.0, -798.42, -861.52, -220.01]}, {"label": "contributed capital", "stack": "main", "color": "#94a3b8", "data": [14000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, {"label": "fees", "stack": "main", "color": "#dc2626", "data": [-15.0, -266.21, -445.6, -398.62, -445.69, -176.7, -144.92, -301.58, -396.21]}, {"label": "gas", "stack": "main", "color": "#d97706", "data": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -59.4, -206.94, -133.01]}, {"label": "income", "stack": "main", "color": "#16a034", "data": [0.0, 12780.59, 35014.64, 11682.73, 33298.85, 16728.87, 22762.16, 42227.48, 20868.8]}, {"label": "insurance", "stack": "main", "color": "#a78bfa", "data": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1034.18, 0.0]}, {"label": "lab", "stack": "main", "color": "#4ade80", "data": [0.0, 0.0, -274.84, -219.57, 0.0, -153.45, 0.0, -1079.0, 0.0]}, {"label": "labor", "stack": "main", "color": "#db2777", "data": [0.0, -7000.0, -10495.15, -10181.73, -10211.01, -11119.23, -32688.34, -15834.01, -12109.55]}, {"label": "maintenance", "stack": "main", "color": "#fbbf24", "data": [0.0, 0.0, -295.0, -160.0, -860.0, -1890.0, -320.0, 991.29, -160.0]}, {"label": "misc", "stack": "main", "color": "#94a3b8", "data": [-15.0, 0.0, -642.25, -395.0, -75.0, -75.0, -71.13, -70.0, 0.0]}, {"label": "office", "stack": "main", "color": "#84cc16", "data": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -71.13, -389.2, -165.94]}, {"label": "payroll tax", "stack": "main", "color": "#ec4899", "data": [0.0, 0.0, -529.74, -714.78, -579.72, -516.04, -1533.98, -934.64, -709.23]}, {"label": "pet treat", "stack": "main", "color": "#f472b6", "data": [0.0, 0.0, 0.0, 0.0, 0.0, -200.0, 0.0, -1170.0, -200.0]}, {"label": "plant improvement", "stack": "main", "color": "#38bdf8", "data": [0.0, -4245.43, -3614.89, -9937.62, 0.0, -1095.2, -3200.0, -2426.91, 0.0]}, {"label": "propane", "stack": "main", "color": "#d97706", "data": [0.0, 0.0, -213.67, 0.0, 0.0, 0.0, 0.0, -455.37, 0.0]}, {"label": "supplies", "stack": "main", "color": "#60a5fa", "data": [0.0, -6690.2, -1649.15, -3100.15, -3686.91, -3116.65, -4594.94, -2459.74, -1249.18]}, {"label": "usda", "stack": "main", "color": "#2563eb", "data": [0.0, 0.0, 0.0, 0.0, -176.16, 0.0, 0.0, 0.0, -424.32]}, {"label": "utilities", "stack": "main", "color": "#a78bfa", "data": [0.0, -369.4, -1203.08, -379.93, -178.95, -182.45, -6251.34, -1624.87, -193.42]}]}, "c2_svg": "<svg id=\"c2svg\" width=\"100%\" height=\"300\" viewBox=\"0 0 380 300\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M150.00,40.00 A110,110 0 1,1 112.65,253.46 L126.23,215.84 A70,70 0 1,0 150.00,80.00 Z\" fill=\"#38bdf8\"><title>labor: $109,639.02</title></path><path d=\"M112.65,253.46 A110,110 0 0,1 47.43,189.75 L84.73,175.30 A70,70 0 0,0 126.23,215.84 Z\" fill=\"#fbbf24\"><title>supplies: $26,862.27</title></path><path d=\"M47.43,189.75 A110,110 0 0,1 49.13,106.12 L85.81,122.08 A70,70 0 0,0 84.73,175.30 Z\" fill=\"#4ade80\"><title>plant improvement: $24,520.05</title></path><path d=\"M49.13,106.12 A110,110 0 0,1 68.82,75.77 L98.34,102.77 A70,70 0 0,0 85.81,122.08 Z\" fill=\"#a78bfa\"><title>utilities: $10,383.44</title></path><path d=\"M68.82,75.77 A110,110 0 0,1 83.76,62.18 L107.85,94.12 A70,70 0 0,0 98.34,102.77 Z\" fill=\"#f472b6\"><title>H2A: $5,779.74</title></path><path d=\"M83.76,62.18 A110,110 0 0,1 100.53,51.75 L118.52,87.48 A70,70 0 0,0 107.85,94.12 Z\" fill=\"#38bdf8\"><title>payroll tax: $5,651.85</title></path><path d=\"M100.53,51.75 A110,110 0 0,1 113.71,46.16 L126.91,83.92 A70,70 0 0,0 118.52,87.48 Z\" fill=\"#94a3b8\"><title>maintenance: $4,093.71</title></path><path d=\"M113.71,46.16 A110,110 0 0,1 122.38,43.52 L132.42,82.24 A70,70 0 0,0 126.91,83.92 Z\" fill=\"#fbbf24\"><title>fees: $2,590.74</title></path><path d=\"M122.38,43.52 A110,110 0 0,1 128.27,42.17 L136.17,81.38 A70,70 0 0,0 132.42,82.24 Z\" fill=\"#a78bfa\"><title>lab: $1,726.86</title></path><path d=\"M128.27,42.17 A110,110 0 0,1 133.68,41.22 L139.62,80.77 A70,70 0 0,0 136.17,81.38 Z\" fill=\"#f472b6\"><title>pet treat: $1,570.00</title></path><path d=\"M133.68,41.22 A110,110 0 0,1 138.36,40.62 L142.59,80.39 A70,70 0 0,0 139.62,80.77 Z\" fill=\"#4ade80\"><title>misc: $1,347.33</title></path><path d=\"M138.36,40.62 A110,110 0 0,1 141.96,40.29 L144.88,80.19 A70,70 0 0,0 142.59,80.39 Z\" fill=\"#38bdf8\"><title>insurance: $1,034.18</title></path><path d=\"M141.96,40.29 A110,110 0 0,1 144.30,40.15 L146.37,80.09 A70,70 0 0,0 144.88,80.19 Z\" fill=\"#94a3b8\"><title>propane: $669.04</title></path><path d=\"M144.30,40.15 A110,110 0 0,1 146.50,40.06 L147.77,80.04 A70,70 0 0,0 146.37,80.09 Z\" fill=\"#4ade80\"><title>office: $630.14</title></path><path d=\"M146.50,40.06 A110,110 0 0,1 148.60,40.01 L149.11,80.01 A70,70 0 0,0 147.77,80.04 Z\" fill=\"#fbbf24\"><title>usda: $600.48</title></path><path d=\"M148.60,40.01 A110,110 0 0,1 150.00,40.00 L150.00,80.00 A70,70 0 0,0 149.11,80.01 Z\" fill=\"#a78bfa\"><title>gas: $399.35</title></path></svg>", "c2_legend": "<div class=\"legend\"><div class='row'><span class='dot' style='background:#38bdf8'></span><span class='lbl'>labor</span><span class='num'>$109,639.02</span></div><div class='row'><span class='dot' style='background:#fbbf24'></span><span class='lbl'>supplies</span><span class='num'>$26,862.27</span></div><div class='row'><span class='dot' style='background:#4ade80'></span><span class='lbl'>plant improvement</span><span class='num'>$24,520.05</span></div><div class='row'><span class='dot' style='background:#a78bfa'></span><span class='lbl'>utilities</span><span class='num'>$10,383.44</span></div><div class='row'><span class='dot' style='background:#f472b6'></span><span class='lbl'>H2A</span><span class='num'>$5,779.74</span></div><div class='row'><span class='dot' style='background:#38bdf8'></span><span class='lbl'>payroll tax</span><span class='num'>$5,651.85</span></div><div class='row'><span class='dot' style='background:#94a3b8'></span><span class='lbl'>maintenance</span><span class='num'>$4,093.71</span></div><div class='row'><span class='dot' style='background:#fbbf24'></span><span class='lbl'>fees</span><span class='num'>$2,590.74</span></div><div class='row'><span class='dot' style='background:#a78bfa'></span><span class='lbl'>lab</span><span class='num'>$1,726.86</span></div><div class='row'><span class='dot' style='background:#f472b6'></span><span class='lbl'>pet treat</span><span class='num'>$1,570.00</span></div><div class='row'><span class='dot' style='background:#4ade80'></span><span class='lbl'>misc</span><span class='num'>$1,347.33</span></div><div class='row'><span class='dot' style='background:#38bdf8'></span><span class='lbl'>insurance</span><span class='num'>$1,034.18</span></div><div class='row'><span class='dot' style='background:#94a3b8'></span><span class='lbl'>propane</span><span class='num'>$669.04</span></div><div class='row'><span class='dot' style='background:#4ade80'></span><span class='lbl'>office</span><span class='num'>$630.14</span></div><div class='row'><span class='dot' style='background:#fbbf24'></span><span class='lbl'>usda</span><span class='num'>$600.48</span></div><div class='row'><span class='dot' style='background:#a78bfa'></span><span class='lbl'>gas</span><span class='num'>$399.35</span></div></div>", "quarters": [{"label": "December 2026 (Dec 01 - Dec 31)", "cf_rows": [["income", "$+20,868.80"], ["labor", "$-12,109.55"], ["supplies", "$-1,249.18"], ["payroll tax", "$-709.23"], ["usda", "$-424.32"], ["fees", "$-396.21"], ["H2A", "$-220.01"], ["utilities", "$-193.42"], ["office", "$-165.94"], ["maintenance", "$-160.00"], ["gas", "$-133.01"], ["pet treat", "$-200.00"], ["Net cash from operating activities", "$+5,107.93"], ["Cash Flows from Investing Activities", "$-200.00"], ["Cash Flows from Financing Activities", "$0.00"], ["Net Change in Cash", "$+4,907.93"], ["Ending Cash Balance", "$0.00"]], "is_rows": [["Income", "", "section"], ["income", "$20,868.80", "row"], ["Total Income", "$20,868.80", "subtotal"], ["Expenses", "", "section"], ["labor", "$12,109.55", "row"], ["supplies", "$1,249.18", "row"], ["payroll tax", "$709.23", "row"], ["usda", "$424.32", "row"], ["fees", "$396.21", "row"], ["H2A", "$220.01", "row"], ["pet treat", "$200.00", "row"], ["utilities", "$193.42", "row"], ["office", "$165.94", "row"], ["maintenance", "$160.00", "row"], ["gas", "$133.01", "row"], ["Total Expenses", "$-15,960.87", "subtotal"], ["Net Income", "$+4,907.93", "total"]]}], "recent": [{"date": "Dec 28, 2026", "desc": "Recur Payment 12/26 GA TELLO.COM TELLO MOBILE SEQ# 018636 9262", "amount": "-10.97", "balance": "", "positive": false, "category": "utilities"}, {"date": "Dec 28, 2026", "desc": "Wilkes Telephone PHONE PYMT XXXXX991-7", "amount": "-182.45", "balance": "", "positive": false, "category": "utilities"}, {"date": "Dec 24, 2026", "desc": "CHECK", "amount": "-200.00", "balance": "", "positive": false, "category": "pet treat"}, {"date": "Dec 24, 2026", "desc": "CHECK", "amount": "-424.32", "balance": "", "positive": false, "category": "usda"}, {"date": "Dec 23, 2026", "desc": "ADP WAGE PAY WAGE PAY 934144736590WPF", "amount": "-2500.00", "balance": "", "positive": false, "category": "labor"}, {"date": "Dec 22, 2026", "desc": "INTUIT 52128943 TRAN FEE 524771230469481", "amount": "-80.53", "balance": "", "positive": false, "category": "fees"}, {"date": "Dec 22, 2026", "desc": "INTUIT 52812443 DEPOSIT 524771230469481", "amount": "+8053.40", "balance": "", "positive": true, "category": "income"}, {"date": "Dec 22, 2026", "desc": "Signature POS Debit 12/21 VA CHARLOTTE COU EXXON CORNER MA SEQ# 023553 9296", "amount": "-54.60", "balance": "", "positive": false, "category": "gas"}, {"date": "Dec 21, 2026", "desc": "ADP Tax ADP Tax LFXKV 122115A01", "amount": "-543.01", "balance": "", "positive": false, "category": "payroll tax"}, {"date": "Dec 21, 2026", "desc": "ADP WAGE PAY WAGE PAY 665087002264XKV", "amount": "-5064.93", "balance": "", "positive": false, "category": "labor"}], "source": "Bank of The James_transactions.ods"};
+(function(){
+  var d = window.DASH;
+  new Chart(document.getElementById('c1'), {
+    type: 'bar',
+    data: {
+      labels: d.monthly.labels,
+      datasets: [{ label: 'Net', data: d.monthly.net, type: 'line', order: 1,
+        borderColor: '#2563eb', backgroundColor: '#2563eb', fill: false,
+        borderWidth: 3, tension: 0.35, pointRadius: 4 }].concat(
+        d.monthly.series.map(function(s){ return { label: s.label, data: s.data,
+          backgroundColor: s.color, order: 2, stack: 'main' }; }))
+    },
+    options: { plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true }, y: { beginAtZero: true } } }
+  });
+  var m3 = d.monthly;
+  new Chart(document.getElementById('c3'), {
+    type: 'line',
+    data: {
+      labels: m3.labels,
+      datasets: [
+        { label: 'Income', data: m3.income, borderColor: '#16a034', backgroundColor: '#16a034', fill: false, tension: 0.35, order: 2 },
+        { label: 'Expenses', data: m3.expense, borderColor: '#dc2626', backgroundColor: '#dc2626', fill: false, tension: 0.35, order: 2 }
+      ]
+    },
+    options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+  });
+})();
+</script>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+<section class="bs">
+  <h2>Balance Sheet</h2>
+  <div class='sub'>As of 2026-12-02</div>
+  <div class='bs-grid'>
+  <div class='bs-col'>
+    <div class='sec'><div class='sec-hdr'>Current Assets</div>
+    <div class='row hdr'><span class='l'>Asset</span><span class='c age'>Age (yrs)</span><span class='c dep'>Annual Dep.</span><span class='r'>Value</span></div>
+    <div class='row'><span class='l'>Cash</span><span class='c age'></span><span class='c dep'></span><span class='r'>$22,000.00</span></div>
+    <div class='row'><span class='l'>Accounts Receivable</span><span class='c age'></span><span class='c dep'></span><span class='r'>$18,000.00</span></div>
+    <div class='row'><span class='l'>Inventory</span><span class='c age'></span><span class='c dep'></span><span class='r'>$500.00</span></div>
+    <div class='row subtotal'><span class='l'>Total Current Assets</span><span class='c age'></span><span class='c dep'></span><span class='r'>$40,500.00</span></div>
+    </div>
+    <div class='sec'><div class='sec-hdr'>Non-Current Assets</div>
+    <div class='row hdr'><span class='l'>Asset</span><span class='c age'>Age (yrs)</span><span class='c dep'>Annual Dep.</span><span class='r'>Value</span></div>
+    <div class='row'><span class='l'>Plant (Building, Office)</span><span class='c age'>2</span><span class='c dep'></span><span class='r'>$300,000.00</span></div>
+    <div class='row'><span class='l'>Mixer-Grinder</span><span class='c age'>2</span><span class='c dep'>$1,300.00</span><span class='r'>$13,000.00</span></div>
+    <div class='row'><span class='l'>Vacuum Sealers (2)</span><span class='c age'>2</span><span class='c dep'>$150.00</span><span class='r'>$1,500.00</span></div>
+    <div class='row'><span class='l'>Sausage Press</span><span class='c age'>2</span><span class='c dep'>$80.00</span><span class='r'>$800.00</span></div>
+    <div class='row'><span class='l'>Scale/Printer</span><span class='c age'>2</span><span class='c dep'>$50.00</span><span class='r'>$500.00</span></div>
+    <div class='row'><span class='l'>Steam Kettles (4)</span><span class='c age'>2</span><span class='c dep'>$1,500.00</span><span class='r'>$15,000.00</span></div>
+    <div class='row'><span class='l'>HVAC Units</span><span class='c age'>2</span><span class='c dep'>$2,000.00</span><span class='r'>$20,000.00</span></div>
+    <div class='row'><span class='l'>Evisceration Conveyor</span><span class='c age'>2</span><span class='c dep'>$1,000.00</span><span class='r'>$10,000.00</span></div>
+    <div class='row'><span class='l'>Generic Equipment/Tools</span><span class='c age'>2</span><span class='c dep'>$500.00</span><span class='r'>$5,000.00</span></div>
+    <div class='row'><span class='l'>Poultry Saw</span><span class='c age'>2</span><span class='c dep'>$100.00</span><span class='r'>$1,000.00</span></div>
+    <div class='row'><span class='l'>3-Bay Sink</span><span class='c age'>2</span><span class='c dep'>$100.00</span><span class='r'>$1,000.00</span></div>
+    <div class='row'><span class='l'>Slaughter Equipment (Cones/Scald/Pluck)</span><span class='c age'>2</span><span class='c dep'>$1,200.00</span><span class='r'>$12,000.00</span></div>
+    <div class='row'><span class='l'>Chilling Racks</span><span class='c age'>2</span><span class='c dep'>$200.00</span><span class='r'>$2,000.00</span></div>
+    <div class='row subtotal'><span class='l'>Total Non-Current Assets</span><span class='c age'></span><span class='c dep'></span><span class='r'>$381,800.00</span></div>
+    </div>
+    <div class='sec'><div class='sec-hdr'>Intangible Assets</div>
+    <div class='row hdr'><span class='l'>Asset</span><span class='c age'>Age (yrs)</span><span class='c dep'>Annual Dep.</span><span class='r'>Value</span></div>
+    <div class='row'><span class='l'>HACCP Plan</span><span class='c age'></span><span class='c dep'></span><span class='r'>$10,000.00</span></div>
+    <div class='row'><span class='l'>USDA Inspection</span><span class='c age'></span><span class='c dep'></span><span class='r'>$0.00</span></div>
+    <div class='row'><span class='l'>Goodwill (DCF)</span><span class='c age'></span><span class='c dep'></span><span class='r'>$300,000.00</span></div>
+    <div class='row subtotal'><span class='l'>Total Intangible Assets</span><span class='c age'></span><span class='c dep'></span><span class='r'>$310,000.00</span></div>
+    </div>
+    <div class='row total'><span class='l'>Total Assets</span><span class='c age'></span><span class='c dep'></span><span class='r'>$732,300.00</span></div>
+  </div>
+  <div class='bs-col'>
+    <div class='sec'><div class='sec-hdr'>Current Liabilities</div>
+    <div class='empty'>(no items yet)</div>
+    <div class='row subtotal'><span class='l'>Total Current Liabilities</span><span class='r'>$0.00</span></div>
+    </div>
+    <div class='sec'><div class='sec-hdr'>Non-Current Liabilities</div>
+    <div class='empty'>(no items yet)</div>
+    <div class='row subtotal'><span class='l'>Total Non-Current Liabilities</span><span class='r'>$0.00</span></div>
+    </div>
+    <div class='row subtotal'><span class='l'>Total Liabilities</span><span class='r'>$0.00</span></div>
+    <div class='sec'><div class='sec-hdr'>Equity</div>
+    <div class='row'><span class='l'>Max Thoreson Equity</span><span class='r'>$329,535.00</span></div>
+    <div class='row'><span class='l'>Reuben Gobezie Equity</span><span class='r'>$256,305.00</span></div>
+    <div class='row'><span class='l'>Brad Dorris Equity</span><span class='r'>$146,460.00</span></div>
+    <div class='row subtotal'><span class='l'>Total Equity</span><span class='r'>$732,300.00</span></div>
+    </div>
+    <div class='row total'><span class='l'>Total Liabilities &amp; Equity</span><span class='r'>$732,300.00</span></div>
+    <div class='row check'><span class='l'>Check (Assets - L&amp;E)</span><span class='r'>$0.00</span></div>
+  </div>
+  </div>
+</section>
+<section class="prodtable"><h2>Monthly Production — Chickentown</h2><div class="sub">Birds processed per month (approx. income ÷ $12)</div><table><thead><tr><th>Month</th><th>Income</th><th>Birds Processed</th></tr></thead><tbody>
+  <tr class=''><td>Jan 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Feb 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Mar 2026</td><td>$0.00</td><td>0.00</td></tr>
+  <tr class=''><td>Apr 2026</td><td>$14,000.00</td><td>1,166.67</td></tr>
+  <tr class=''><td>May 2026</td><td>$12,780.80</td><td>1,065.07</td></tr>
+  <tr class=''><td>Jun 2026</td><td>$35,050.60</td><td>2,920.88</td></tr>
+  <tr class=''><td>Jul 2026</td><td>$11,714.37</td><td>976.20</td></tr>
+  <tr class=''><td>Aug 2026</td><td>$33,365.05</td><td>2,780.42</td></tr>
+  <tr class=''><td>Sep 2026</td><td>$17,044.22</td><td>1,420.35</td></tr>
+  <tr class=''><td>Oct 2026</td><td>$22,769.90</td><td>1,897.49</td></tr>
+  <tr class=''><td>Nov 2026</td><td>$43,627.48</td><td>3,635.62</td></tr>
+  <tr class=''><td>Dec 2026</td><td>$20,868.80</td><td>1,739.07</td></tr>
+  <tr class='total'><td>Total</td><td>$211,221.22</td><td>17,601.77</td></tr>
+</tbody></table></section>
+</body>
+</html>
