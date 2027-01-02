@@ -7,7 +7,7 @@
   <meta name="description" content="Staff dashboard for cut sheets, HACCP logs and temperature monitoring.">
   <title>Chickentown ERP — Staff</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=49">
+  <link rel="stylesheet" href="./styles.css?v=51">
 </head>
 <body>
   <!--
@@ -63,6 +63,7 @@
       <button type="button" class="tab" id="tab-temp" data-view="temp">Temperature</button>
       <button type="button" class="tab" id="tab-labels" data-view="labels">Labels</button>
       <button type="button" class="tab" id="tab-trace" data-view="trace">Production &amp; Trace</button>
+      <button type="button" class="tab" id="tab-ar" data-view="ar">Accounts Receivable</button>
       <button type="button" class="tab" id="tab-financial" data-view="financial">Financial</button>
       <button type="button" class="tab hidden" id="tab-detail" data-view="detail">Cut sheet detail</button>
     </nav>
@@ -318,6 +319,38 @@
         </div>
       </section>
 
+      <!-- ACCOUNTS RECEIVABLE VIEW -->
+      <section id="view-ar" class="view hidden" aria-labelledby="ar-heading">
+        <div class="view-heading">
+          <div>
+            <h2 id="ar-heading">Accounts Receivable</h2>
+            <p class="muted">Invoices and payments. Stored locally in this browser.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="ar-new-client" class="btn btn-secondary">Add client</button>
+            <button type="button" id="ar-new-invoice" class="btn btn-primary">New invoice</button>
+          </div>
+        </div>
+        <div id="ar-summary" class="ar-summary"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="ar-invoices-table">
+            <thead>
+              <tr>
+                <th>Invoice #</th>
+                <th>Client</th>
+                <th>Issued</th>
+                <th>Due</th>
+                <th class="num">Total</th>
+                <th>Status</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="ar-invoices-body"></tbody>
+          </table>
+        </div>
+        <p id="ar-empty" class="empty hidden">No invoices yet. Click "New invoice" to create one.</p>
+      </section>
+
       <!-- FINANCIAL VIEW -->
       <section id="view-financial" class="view hidden" aria-labelledby="financial-heading">
         <div class="view-heading">
@@ -335,6 +368,111 @@
     </main>
   </section>
 
+  <!-- Invoice editor modal -->
+  <div id="ar-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ar-modal-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h2 id="ar-modal-title">Invoice editor</h2>
+        <button type="button" class="btn btn-ghost" id="ar-modal-close">Close</button>
+      </header>
+      <form id="ar-invoice-form" class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="inv-client">Client</label>
+            <select id="inv-client" required></select>
+          </div>
+          <div class="field">
+            <label for="inv-number">Invoice #</label>
+            <input id="inv-number" type="text" required>
+          </div>
+          <div class="field">
+            <label for="inv-issued">Issued date</label>
+            <input id="inv-issued" type="date" required>
+          </div>
+          <div class="field">
+            <label for="inv-due">Due date</label>
+            <input id="inv-due" type="date" required>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field grow">
+            <label for="inv-billing">Billing address</label>
+            <textarea id="inv-billing" rows="3"></textarea>
+          </div>
+          <div class="field grow">
+            <label for="inv-shipping">Shipping address</label>
+            <textarea id="inv-shipping" rows="3"></textarea>
+          </div>
+        </div>
+
+        <h3>Line items</h3>
+        <div class="table-wrap">
+          <table class="data-table compact" id="inv-items-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="num">Qty</th>
+                <th class="num">Unit price</th>
+                <th class="num">Line total</th>
+                <th><span class="sr-only">Remove</span></th>
+              </tr>
+            </thead>
+            <tbody id="inv-items-body"></tbody>
+          </table>
+        </div>
+        <button type="button" id="inv-add-item" class="btn btn-secondary">Add line item</button>
+        <div class="inv-total">
+          <span>Total</span>
+          <strong id="inv-total">$0.00</strong>
+        </div>
+
+        <div class="form-grid">
+          <div class="field grow">
+            <label for="inv-notes">Notes</label>
+            <textarea id="inv-notes" rows="3"></textarea>
+          </div>
+          <div class="field grow">
+            <label for="inv-terms">Terms</label>
+            <textarea id="inv-terms" rows="3" placeholder="e.g. Net 30. Late fees apply after due date."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="inv-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Client editor modal -->
+  <div id="client-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h2 id="client-modal-title">Add client</h2>
+        <button type="button" class="btn btn-ghost" id="client-modal-close">Close</button>
+      </header>
+      <form id="client-form" class="modal-body">
+        <div class="field">
+          <label for="client-name">Client name</label>
+          <input id="client-name" type="text" required>
+        </div>
+        <div class="field">
+          <label for="client-billing">Billing address</label>
+          <textarea id="client-billing" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="client-shipping">Shipping address</label>
+          <textarea id="client-shipping" rows="3"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="client-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save client</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!--
@@ -344,6 +482,7 @@
   -->
   <script src="./config.example.js"></script>
   <script src="./config.js?v=71"></script>
-  <script src="./app.js?v=73"></script>
+  <script src="./app.js?v=74"></script>
+<script src="./ar.js?v=1"></script>
 </body>
 </html>

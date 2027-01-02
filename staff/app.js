@@ -2245,7 +2245,7 @@
   // ------------------------------------------------------------ views / nav
   function setView(view) {
     state.view = view;
-    ['list', 'detail', 'edits', 'haccp', 'temp', 'labels', 'trace', 'financial'].forEach(function (name) {
+    ['list', 'detail', 'edits', 'haccp', 'temp', 'labels', 'trace', 'ar', 'financial'].forEach(function (name) {
       els['view-' + name].classList.toggle('hidden', name !== view);
       var tab = els['tab-' + name];
       var active = name === view;
@@ -2261,9 +2261,10 @@
     if (view === 'temp') renderTemp();
     if (view === 'labels') renderLabels();
     if (view === 'trace') renderTrace();
+    if (view === 'ar') { if (typeof window.renderAR === 'function') window.renderAR(); }
     if (view === 'financial') renderFinancial();
     var main = document.querySelector('.app-main');
-    if (main) main.classList.toggle('wide', view === 'financial');
+    if (main) main.classList.toggle('wide', view === 'financial' || view === 'ar');
     window.scrollTo(0, 0);
   }
 
@@ -3503,7 +3504,7 @@
     els.detailBack.addEventListener('click', function () { setView('list'); });
 
     ['tab-list', 'tab-detail', 'tab-edits', 'tab-haccp', 'tab-temp',
-      'tab-labels', 'tab-trace', 'tab-financial'].forEach(function (id) {
+      'tab-labels', 'tab-trace', 'tab-ar', 'tab-financial'].forEach(function (id) {
       els[id].addEventListener('click', function () { setView(els[id].getAttribute('data-view')); });
     });
 
@@ -3513,6 +3514,31 @@
       var f = els.financialFrame;
       if (f) { f.removeAttribute('src'); f.src = financialUrl(); }
     });
+
+    // ---------- AR wiring ----------
+    if (els.arNewInvoice) els.arNewInvoice.addEventListener('click', function () { openInvoiceEditor(null); });
+    if (els.arNewClient) els.arNewClient.addEventListener('click', function () { openClientEditor(); });
+    if (els.arModalClose) els.arModalClose.addEventListener('click', closeInvoiceEditor);
+    if (els.invCancel) els.invCancel.addEventListener('click', closeInvoiceEditor);
+    if (els.invAddItem) els.invAddItem.addEventListener('click', function () { addItemRow('', 1, 0); });
+    if (els.clientModalClose) els.clientModalClose.addEventListener('click', closeClientEditor);
+    if (els.clientCancel) els.clientCancel.addEventListener('click', closeClientEditor);
+    if (els.invClient) els.invClient.addEventListener('change', onClientChange);
+    if (els.arInvoiceForm) els.arInvoiceForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var inv = collectInvoice();
+      if (!inv.number) { toast('Invoice number required.'); return; }
+      saveInvoice(inv);
+      closeInvoiceEditor();
+      renderAR();
+      toast('Invoice saved.');
+    });
+    if (els.clientForm) els.clientForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveClient();
+    });
+    if (els.arModal) els.arModal.addEventListener('click', function (e) { if (e.target === els.arModal) closeInvoiceEditor(); });
+    if (els.clientModal) els.clientModal.addEventListener('click', function (e) { if (e.target === els.clientModal) closeClientEditor(); });
     els.traceApply.addEventListener('click', applyTraceFilters);
     els.traceClear.addEventListener('click', function () {
       ['trace-from', 'trace-to', 'trace-sku', 'trace-lot'].forEach(function (id) {
@@ -3626,9 +3652,11 @@
       tdSubmit: document.getElementById('td-submit'),
       'tab-labels': document.getElementById('tab-labels'),
       'tab-trace': document.getElementById('tab-trace'),
+      'tab-ar': document.getElementById('tab-ar'),
       'tab-financial': document.getElementById('tab-financial'),
       'view-labels': document.getElementById('view-labels'),
       'view-trace': document.getElementById('view-trace'),
+      'view-ar': document.getElementById('view-ar'),
       'view-financial': document.getElementById('view-financial'),
       labelsBody: document.getElementById('labels-body'),
       labelsError: document.getElementById('labels-error'),
@@ -3642,7 +3670,34 @@
       traceExport: document.getElementById('trace-export'),
       financialError: document.getElementById('financial-error'),
       financialFrame: document.getElementById('financial-frame'),
-      refreshFinancial: document.getElementById('refresh-financial')
+      refreshFinancial: document.getElementById('refresh-financial'),
+      arInvoicesBody: document.getElementById('ar-invoices-body'),
+      arEmpty: document.getElementById('ar-empty'),
+      arSummary: document.getElementById('ar-summary'),
+      arNewInvoice: document.getElementById('ar-new-invoice'),
+      arNewClient: document.getElementById('ar-new-client'),
+      arModal: document.getElementById('ar-modal'),
+      arModalClose: document.getElementById('ar-modal-close'),
+      arInvoiceForm: document.getElementById('ar-invoice-form'),
+      invClient: document.getElementById('inv-client'),
+      invNumber: document.getElementById('inv-number'),
+      invIssued: document.getElementById('inv-issued'),
+      invDue: document.getElementById('inv-due'),
+      invBilling: document.getElementById('inv-billing'),
+      invShipping: document.getElementById('inv-shipping'),
+      invItemsBody: document.getElementById('inv-items-body'),
+      invAddItem: document.getElementById('inv-add-item'),
+      invTotal: document.getElementById('inv-total'),
+      invNotes: document.getElementById('inv-notes'),
+      invTerms: document.getElementById('inv-terms'),
+      invCancel: document.getElementById('inv-cancel'),
+      clientModal: document.getElementById('client-modal'),
+      clientModalClose: document.getElementById('client-modal-close'),
+      clientForm: document.getElementById('client-form'),
+      clientName: document.getElementById('client-name'),
+      clientBilling: document.getElementById('client-billing'),
+      clientShipping: document.getElementById('client-shipping'),
+      clientCancel: document.getElementById('client-cancel')
     };
     wireEvents();
 
